@@ -625,9 +625,11 @@
                                             <td>{{$loop->iteration}}</td>
                                             <td>{{ \Carbon\Carbon::parse($m->tgl_naik)->format('d-m-Y') }}</td>
                                             <td>{{ $m->get_dari_perusahaan()->nama }} <br>
-                                                {!! ($m->dari_kapal) ? $m->get_dari_kapal()->nama : '-' !!}</td>
+                                                {!! ($m->dari_kapal) ? $m->get_dari_kapal()->nama : '' !!}
+                                                {!! ($m->cabang) ? $m->get_cabang()->cabang : '' !!}</td>
                                             <td>{{ $m->get_ke_perusahaan()->nama }} <br>
-                                                {!! ($m->ke_kapal) ? $m->get_ke_kapal()->nama : '-' !!}</td>
+                                                {!! ($m->ke_kapal) ? $m->get_ke_kapal()->nama : '' !!}
+                                                {!! ($m->ke_cabang) ? $m->get_ke_cabang()->cabang : '' !!}</td>
                                             <td> <button type="button" class="btn btn-icon rounded-circle btn-xs btn-flat-danger delmutasi-btn" 
                                                 title="Hapus Mutasi" data-id="{{$m->id}}">
                                                 <i data-feather='trash'></i>

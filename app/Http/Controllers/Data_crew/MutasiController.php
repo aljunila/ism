@@ -10,6 +10,7 @@ use App\Models\Jabatan;
 use App\Models\KodeForm;
 use App\Models\FormISM;
 use App\Models\Kapal;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 use Str;
@@ -88,17 +89,20 @@ class MutasiController extends Controller
     {
        $created = Session::get('userid');
         $date = date('Y-m-d H:i:s');
-        $kapal = Kapal::findorFail($request->input('ke_kapal'));
+        //$kapal = Kapal::findorFail($request->input('ke_kapal'));
         $karyawan = Karyawan::findorFail($request->input('id_karyawan'));
+
 
         $save = Mutasi::create([
           'uid' => Str::uuid()->toString(),
           'kode' => 'el0610',
+          'id_karyawan' => $request->input('id_karyawan'),
           'dari_perusahaan' => $karyawan->id_perusahaan,
           'dari_kapal' => $karyawan->id_kapal,
+          'dari_cabang' => $karyawan->id_cabang,
           'ke_perusahaan' => $request->input('ke_perusahaan'),
           'ke_kapal' => $request->input('ke_kapal'),
-          'id_karyawan' => $request->input('id_karyawan'),
+          'ke_cabang' => $request->input('id_cabang'),
           'id_jabatan' => $karyawan->id_jabatan,
           'tgl_naik' => $request->input('tgl_naik'),
           'tgl_turun' => $request->input('tgl_turun'),
@@ -108,12 +112,22 @@ class MutasiController extends Controller
           'created_date' => $date
         ]);
 
-        $save = Karyawan::where('id',$save->id_karyawan)->update([
-          'id_perusahaan' => $save->ke_perusahaan,
-          'id_kapal' => $save->ke_kapal,
-          'changed_by' => Session::get('userid'),
-        ]); 
-        return response()->json(['message' => 'Mutasi ditambahkan']);
+        if($save) {
+            $up1 = Karyawan::where('id',$save->id_karyawan)->update([
+                'id_perusahaan' => $save->ke_perusahaan,
+                'id_kapal' => $save->ke_kapal,
+                'id_cabang' => $save->ke_cabang,
+                'changed_by' => Session::get('userid'),
+            ]); 
+
+            $up2 =  User::where('id_karyawan',$save->id_karyawan)->update([
+                'id_perusahaan' => $save->ke_perusahaan,
+                'id_kapal' => $save->ke_kapal,
+                'changed_by' => Session::get('userid'),
+            ]); 
+            return response()->json(['message' => 'Mutasi ditambahkan']);
+        }
+        
     }
 
     public function update(Request $request, $id)

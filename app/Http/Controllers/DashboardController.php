@@ -48,6 +48,15 @@ class DashboardController extends Controller
         $userId = Session::get('userid');
         $data['pre'] = $roleJenis;
         $id_perusahaan = Session::get('id_perusahaan');
+        if($roleJenis==2) {
+            $data['daftarkapal'] = Kapal::where('status','A')->where('pemilik', $id_perusahaan)->get();
+        } else if($roleJenis==3) {
+            $data['daftarkapal'] = Kapal::where('status', 'A')->where('id', Session::get('id_kapal'))->get();
+        } else if($roleJenis==6) {
+            $data['daftarkapal'] = Kapal::where('status', 'A')->where('id_cabang', Session::get('id_cabang'))->get();
+        } else {
+            $data['daftarkapal'] = Kapal::where('status','A')->get();
+        }
         $data['com'] = Perusahaan::where('id', $id_perusahaan)->first();
         $data['document'] = collect();
         $data['doc_kru'] = collect();
@@ -469,5 +478,45 @@ class DashboardController extends Controller
         });
 
         return response()->json($rows);
+    }
+
+    public function grafikPermintaan(Request $request)
+    {
+        $request->validate([
+            'id_kapal' => 'required|exists:kapal,id',
+            'periode' => 'required|date_format:Y-m',
+        ]);
+
+        $periode = Carbon::createFromFormat('!Y-m', $request->periode);
+
+        $daftarStatus = [
+            'logistik',
+            'purchasing',
+            'po',
+            'workshop',
+            'selesai'
+        ];
+
+        $dataGrafik = DB::table('t_detail_permintaan as a')
+            ->join('t_permintaan_barang as b', 'a.id_permintaan', '=', 'b.id')
+            ->where('b.id_kapal', $request->id_kapal)
+            ->whereBetween('b.tanggal', [
+                $periode->copy()->startOfMonth()->toDateString(),
+                $periode->copy()->endOfMonth()->toDateString()
+            ])
+            ->select('a.flow_stage', DB::raw('COUNT(*) as total'))
+            ->groupBy('a.flow_stage')
+            ->pluck('total', 'flow_stage');
+
+        $hasilGrafik = collect($daftarStatus)->map(function ($status) use ($dataGrafik) {
+            return (int) ($dataGrafik[$status] ?? 0);
+        });
+        $totalPermintaan = array_sum($hasilGrafik->toArray());
+
+        return response()->json([
+            'labels' => ['Logistik', 'Purchasing', 'PO', 'Workshop', 'Selesai'],
+            'data' => $hasilGrafik->values(),
+            'total' => $totalPermintaan
+        ]);
     }
 }

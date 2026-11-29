@@ -85,7 +85,7 @@
             <tr>
                 <td>{{$loop->iteration}}</td>
                 <td>{!! ($row->id_detail_permintaan) ? $row->barang : 'BBM' !!}</td>
-                <td>{{$row->satuan}}</td>
+                <td>{!! ($row->id_detail_permintaan) ? $row->satuan : 'Liter' !!}</td>
                 <td>{{$row->jumlah}}</td>
                 <td>{!! ($row->jml_minta) ? $sisa : '0' !!}</td>
                 <td></td>

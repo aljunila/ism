@@ -392,6 +392,67 @@
             }
         }
     });
+
+    let chartPermintaan;
+
+    function loadGrafikPermintaan() {
+        let idKapal = $('#id_kapal').val();
+        let periode = $('#periode').val();
+
+        $.ajax({
+            url: "{{ route('grafik.permintaan') }}",
+            type: "GET",
+            data: {
+                id_kapal: idKapal,
+                periode: periode
+            },
+            success: function(response) {
+                let ctx = document.getElementById('grafikPermintaan');
+                console.log(response);
+
+                $('#totalPermintaan').text(
+                    response.total.toLocaleString('id-ID') + ' Item'
+                );
+                if (chartPermintaan) {
+                    chartPermintaan.destroy();
+                }
+
+                chartPermintaan = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: response.labels,
+                        datasets: [{
+                            label: 'Jumlah Permintaan',
+                            data: response.data,
+                            backgroundColor: '#3498db',
+                            borderColor: '#2980b9',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    precision: 0
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    $('#id_kapal, #periode').on('change', function() {
+        loadGrafikPermintaan();
+    });
+
+    $(document).ready(function() {
+        loadGrafikPermintaan();
+    });
 </script>
 @endsection
 @section('content')
@@ -1157,60 +1218,96 @@
     @endif
 
     <div class="row" style="display: flex; flex-wrap: wrap; align-items: stretch;">
+        {{-- Grafik BBM --}}
+        <div style="width: 75%; padding: 0 12px;">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Grafik Pemakaian BBM</h5>
+                    <small class="text-muted">
+                        {{ \Carbon\Carbon::parse($periodeGrafik)->translatedFormat('F Y') }}
+                    </small>
 
-    {{-- Grafik BBM --}}
-    <div style="width: 75%; padding: 0 12px;">
-        <div class="card h-100">
-            <div class="card-header">
-                <h5 class="mb-0">Grafik Pemakaian BBM</h5>
-                <small class="text-muted">
-                    {{ \Carbon\Carbon::parse($periodeGrafik)->translatedFormat('F Y') }}
-                </small>
+                    <form method="GET" action="{{ url()->current() }}" class="d-flex align-items-center gap-2">
+                        <input type="month" id="month" name="periode" class="form-control"  value="{{ $periodeGrafik }}" onchange="this.form.submit()">
+                    </form>
+                </div>
 
-                <form method="GET" action="{{ url()->current() }}" class="d-flex align-items-center gap-2">
-                    <input type="month" id="month" name="periode" class="form-control"  value="{{ $periodeGrafik }}" onchange="this.form.submit()">
-                </form>
+                <div class="card-body">
+                    <div style="position: relative; height: 400px;">
+                        <canvas id="grafikBBMKapal"></canvas>
+                    </div>
+                </div>
             </div>
+        </div>
 
-            <div class="card-body">
-                <div style="position: relative; height: 400px;">
-                    <canvas id="grafikBBMKapal"></canvas>
+        {{-- Saldo BBM --}}
+        <div style="width: 25%; padding: 0 12px;">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Saldo BBM Saat Ini</h5>
+                </div>
+
+                <div class="card-body">
+                    <table class="table table-bordered table-striped" width="100%">
+                        <thead>
+                            <tr>
+                            <th>No.</th>
+                            <th>Kapal</th>
+                            <th>Saldo (Liter)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($saldobbm as $bbm)
+                            <tr>
+                                <td>{{$loop->iteration}}</td>
+                                <td>{{$bbm->nama}}</td>
+                                <td>{{$bbm->saldo}}</td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                        </table>
                 </div>
             </div>
         </div>
     </div>
 
-    {{-- Saldo BBM --}}
-    <div style="width: 25%; padding: 0 12px;">
-        <div class="card h-100">
-            <div class="card-header">
-                <h5 class="mb-0">Saldo BBM Saat Ini</h5>
-            </div>
+    <div class="row" style="display: flex; flex-wrap: wrap; align-items: stretch;">
+        <div style="width: 75%; padding: 0 12px;">
+            <div class="card h-100">
+                <div class="card-header">
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <h5 class="mb-0">Grafik Permintaan Kapal</h5>
+                            <h6 class="text-muted">Total Permintaan</h6>
+                            <h3 id="totalPermintaan">0 Item</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label>Kapal</label>
+                        <select id="id_kapal" class="form-control">
+                            @foreach ($daftarkapal as $row)
+                                <option value="{{ $row->id }}">
+                                    {{ $row->nama }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
 
-            <div class="card-body">
-                <table class="table table-bordered table-striped" width="100%">
-                      <thead>
-                        <tr>
-                          <th>No.</th>
-                          <th>Kapal</th>
-                          <th>Saldo (Liter)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        @foreach($saldobbm as $bbm)
-                        <tr>
-                            <td>{{$loop->iteration}}</td>
-                            <td>{{$bbm->nama}}</td>
-                            <td>{{$bbm->saldo}}</td>
-                        </tr>
-                        @endforeach
-                      </tbody>
-                    </table>
+                    <div class="col-md-4">
+                        <label>Bulan</label>
+                        <input type="month"
+                            id="periode"
+                            class="form-control"
+                            value="{{ now()->format('Y-m') }}">
+                    </div>
+                </div>
+
+                <div style="height: 350px">
+                    <canvas id="grafikPermintaan"></canvas>
+                </div>
             </div>
         </div>
     </div>
-
-</div>
 
     {{-- ── Permintaan Barang ── --}}
     @if(!empty($permintaan_dashboard) && count($permintaan_dashboard))

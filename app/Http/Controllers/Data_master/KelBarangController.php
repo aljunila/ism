@@ -75,13 +75,11 @@ class KelBarangController extends Controller
             $get = KelBarang::where('kategori', $idbagian)->where('is_delete', 0)->get();
         } else {
             $get = DB::table('m_kel_barang as a')
-                ->leftJoin('m_barang as b', 'a.id', '=', 'b.id_kel_barang')
-                ->leftJoin('t_gudang as c', 'b.id', '=', 'c.id_barang')
+                ->leftJoin('m_mesin_kapal as b', 'a.id', '=', 'b.id_kel_barang')
                 ->select('a.id', 'a.nama', 'a.kode')
-                ->where('c.id_kapal', $id_kapal)
-                ->where('c.is_delete', 0)
+                ->where('b.id_kapal', $id_kapal)
+                ->where('a.is_delete', 0)
                 ->where('a.kategori', 2)
-                ->distinct()
                 ->orderBy('a.nama')
                 ->get();
         }

@@ -70,6 +70,7 @@ use App\Http\Controllers\Laporan\LapKapalController;
 use App\Http\Controllers\Laporan\LapDockingController;
 use App\Http\Controllers\Laporan\LapProduksiController;
 use App\Http\Controllers\Laporan\LapBBMController;
+use App\Http\Controllers\Laporan\LapOliController;
 use App\Http\Controllers\Data_logistik\PermintaanBBMController;
 
 Route::get('/', function () {
@@ -103,6 +104,7 @@ Route::middleware(['auth', 'active.role'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'show'])->name('show');
     Route::get('dashboard/permintaan/{id}/detail', [DashboardController::class, 'permintaanDetail'])->name('dashboard.permintaan.detail');
     Route::get('dashboard/permintaan/log/{id_detail}', [DashboardController::class, 'permintaanLog'])->name('dashboard.permintaan.log');
+    Route::get('/grafik-permintaan', [DashboardController::class, 'grafikPermintaan'])->name('grafik.permintaan');
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('notifications/send', [NotificationController::class, 'send'])->name('notifications.send');
@@ -647,6 +649,12 @@ Route::middleware(['auth', 'active.role'])->group(function () {
         Route::post('bbm', [LapBBMController::class, 'store'])->name('lapbbm.store');
         Route::get('bbm/getlog/{id}', [LapBBMController::class, 'getlog'])->name('lapbbm.getlog');
         Route::post('bbm/export', [LapBBMController::class, 'export'])->name('lapbbm.export');
+
+        Route::get('oli', [LapOliController::class, 'laporan']);
+        Route::post('oli/data', [LapOliController::class, 'datalaporan'])->name('lapoli.data');
+        Route::post('oli', [LapOliController::class, 'store'])->name('lapoli.store');
+        Route::get('oli/getlog/{id}', [LapOliController::class, 'getlog'])->name('lapoli.getlog');
+        Route::post('oli/export', [LapOliController::class, 'exportOli'])->name('lapoli.export');
     });
 
     Route::prefix('gudang')->group(function () {

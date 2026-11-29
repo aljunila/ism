@@ -26,6 +26,7 @@ use App\Models\Notifikasi;
 use App\Models\Karyawan;
 use App\Models\Vendor;
 use App\Models\LogGudang;
+use App\Models\MesinKapal;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;

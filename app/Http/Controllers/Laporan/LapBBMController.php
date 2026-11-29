@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Laporan;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Http\Controllers\Controller;
 use App\Models\Kapal;
-use App\Models\LgoBBM;
+use App\Models\LogBBM;
 use App\Models\BBMKapal;
 use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
@@ -44,6 +44,9 @@ class LapBBMController extends Controller
                 })
                 ->when($start_date, function($query, $start_date) {
                     return $query->where('a.tanggal', '>=', $start_date);
+                })
+                ->when($end_date, function($query, $end_date) {
+                    return $query->where('a.tanggal', '<=', $end_date);
                 })
                 ->when($start_month, function ($query, $start_month) {
                     return $query->whereRaw(

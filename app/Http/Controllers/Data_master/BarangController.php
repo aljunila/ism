@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Data_master;
 use App\Http\Controllers\Controller;
 use App\Models\KelBarang;
 use App\Models\Barang;
+use App\Models\MesinKapal;
 use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 use DB;
@@ -105,11 +106,16 @@ class BarangController extends Controller
         $id_bagian = $request->input('bagian');
         $id_kapal = $request->input('id_kapal');
         if($id_bagian==2){
-            $get = DB::table('t_gudang as a')
-                    ->leftJoin('m_barang as b', 'a.id_barang', '=', 'b.id')
-                    ->leftJoin('m_kel_barang as c', 'b.id_kel_barang', '=', 'c.id')
-                    ->select('b.*')
-                    ->where('a.id_kapal', $id_kapal)->where('a.is_delete', 0)->where('c.kategori', 2)->get();
+            $get = DB::table('m_barang as a')
+                    ->leftJoin('m_kel_barang as b', 'a.id_kel_barang', '=', 'b.id')
+                    ->leftJoin('m_mesin_kapal as c', 'b.id', '=', 'c.id_kel_barang')
+                    ->select('a.*')
+                    ->where('c.id_kapal', $id_kapal)->where('a.is_delete', 0)->where('b.kategori', 2)->orWhere('b.kategori',0)->get();
+            // $get = DB::table('t_gudang as a')
+            //         ->leftJoin('m_barang as b', 'a.id_barang', '=', 'b.id')
+            //         ->leftJoin('m_kel_barang as c', 'b.id_kel_barang', '=', 'c.id')
+            //         ->select('b.*')
+            //         ->where('a.id_kapal', $id_kapal)->where('a.is_delete', 0)->where('c.kategori', 2)->get();
         } else {
             $get = DB::table('m_barang as a')
                     ->leftJoin('m_kel_barang as b', 'a.id_kel_barang', '=', 'b.id')

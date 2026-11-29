@@ -88,8 +88,10 @@
             let status = $(this).val();
             if(status=='K'){
                 $('#kontrak').show();
+                 $('#tgl_kontrak').prop('required', true);
             } else {
                 $('#kontrak').hide();
+                $('#tgl_kontrak').prop('required', false).val('');
             }
         })
     </script>

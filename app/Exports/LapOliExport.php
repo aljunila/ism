@@ -38,7 +38,12 @@ class LapOliExport implements FromView
 
         $barangIds = $barang->pluck('id');
 
-        // 2. Ambil kapal dan gudang untuk setiap jenis oli
+        $kapal = DB::table('kapal')
+            ->where('status', 'A')
+            ->orderBy('nama')
+            ->get();
+
+        // Ambil gudang berdasarkan kapal
         $gudang = DB::table('t_gudang as g')
             ->join('kapal as k', 'k.id', '=', 'g.id_kapal')
             ->join('m_barang as b', 'b.id', '=', 'g.id_barang')
@@ -72,19 +77,20 @@ class LapOliExport implements FromView
         $penambahan = DB::table('t_detail_kirim as d')
             ->join('t_kirim_barang as b', 'd.id_kirim', '=', 'b.id')
             ->join('t_detail_permintaan as p', 'p.id', '=', 'd.id_detail_permintaan')
-            ->whereIn('b.id_kapal', $gudang->pluck('b.id_kapal')->unique())
+            ->whereIn('b.id_kapal', $kapal->pluck('id'))
             ->whereIn('p.id_barang', $barangIds)
-            ->whereBetween('tanggal', [
+            ->whereBetween('b.tanggal', [
                 $awalBulan->toDateString(),
                 $akhirBulan->toDateString()
             ])
             ->select(
                 'b.id_kapal',
                 'p.id_barang',
-                'd.jumlah'
+                DB::raw('SUM(d.jumlah) as total')
             )
+            ->groupBy('b.id_kapal', 'p.id_barang')
             ->get()
-            ->groupBy(function ($item) {
+            ->keyBy(function ($item) {
                 return $item->id_kapal . '-' . $item->id_barang;
             });
 
@@ -118,9 +124,12 @@ class LapOliExport implements FromView
         // 7. Susun data laporan per kapal dan jenis oli
         $dataKapal = [];
 
-        foreach ($gudang->groupBy('id_kapal') as $idKapal => $gudangKapal) {
+        foreach ($kapal as $kap) {
 
-            $namaKapal = $gudangKapal->first()->nama_kapal;
+            $idKapal = $kap->id;
+            $namaKapal = $kap->nama;
+
+            $gudangKapal = $gudang->where('id_kapal', $idKapal);
 
             $dataBarang = [];
 
@@ -140,9 +149,7 @@ class LapOliExport implements FromView
                 // Total penambahan bulan berjalan
                 $keyPenambahan = $idKapal . '-' . $b->id;
 
-                $totalTambah = isset($penambahan[$keyPenambahan])
-                    ? $penambahan[$keyPenambahan]->sum('jumlah')
-                    : 0;
+                $totalTambah = $penambahan[$keyPenambahan]->total ?? 0;
 
                 // Pemakaian per tanggal
                 $pemakaianHarian = [];

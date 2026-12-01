@@ -491,8 +491,8 @@ class DashboardController extends Controller
 
         $daftarStatus = [
             'logistik',
-            'purchasing',
             'po',
+            'purchasing',
             'workshop',
             'selesai'
         ];
@@ -514,7 +514,7 @@ class DashboardController extends Controller
         $totalPermintaan = array_sum($hasilGrafik->toArray());
 
         return response()->json([
-            'labels' => ['Logistik', 'Purchasing', 'PO', 'Workshop', 'Selesai'],
+            'labels' => ['Logistik', 'PO', 'Purchasing', 'Workshop', 'Selesai'],
             'data' => $hasilGrafik->values(),
             'total' => $totalPermintaan
         ]);

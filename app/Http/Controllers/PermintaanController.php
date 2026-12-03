@@ -1856,8 +1856,13 @@ class PermintaanController extends Controller
         ->where('d.id_kapal', $kapal)
         ->where('a.is_delete', 0)
         ->where('a.flow_stage', 'workshop')
-        ->when($bagian, function($query, $bagian) {
-            return $query->where('f.kategori', $bagian);
+        ->when($bagian !== null && $bagian !== '', function ($query) use ($bagian) {
+            $query->where(function ($q) use ($bagian) {
+                $q->where('f.kategori', $bagian);
+                if ($bagian == 2) {
+                    $q->orWhere('f.kategori', 0);
+                }
+            });
         })
         ->get();
         return DataTables::of($data)->make(true);

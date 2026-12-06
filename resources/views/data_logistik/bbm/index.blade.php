@@ -29,7 +29,8 @@
                     <th>Kapal</th>
                     <th>Tanggal</th>
                     <th>Lintasan</th>
-                    <th>Jumlah</th>
+                    <th>Jumlah (Liter)</th>
+                    <th>Jenis</th>
                     <th>PDF</th>
                     <th>Status</th>
                     <th>Aksi</th>
@@ -82,7 +83,9 @@
                             <label class="form-label">Lintasan</label>
                         </div>
                         <div class="col-8">
-                            <input type="text" id="bbm-lintasan" class="form-control">
+                            <select id="bbm-lintasan" class="form-control">
+                                <option value="">-Pilih-</option>
+                            </select>
                         </div>
                     </div>
                 </div>
@@ -103,6 +106,20 @@
                         </div>
                         <div class="col-8">
                             <input type="number" id="bbm-jumlah" class="form-control">
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-1">
+                    <div class="row">
+                        <div class="col-4">
+                            <label class="form-label">Jenis BBM</label>
+                        </div>
+                        <div class="col-8">
+                            <select id="bbm-jenis" class="form-control">
+                                <option value="">-Pilih-</option>
+                                <option value="S">Subsidi</option>
+                                <option value="N">Non Subsidi/Industri</option>
+                            </select>
                         </div>
                     </div>
                 </div>
@@ -140,6 +157,16 @@
                         </div>
                         <div class="col-8">
                             <input type="number" id="proses-jumlah" class="form-control">
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-1">
+                    <div class="row">
+                        <div class="col-4">
+                            <label class="form-label">Upload File</label>
+                        </div>
+                        <div class="col-8">
+                            <input type="file" id="proses-file" class="form-control">
                         </div>
                     </div>
                 </div>
@@ -216,6 +243,15 @@
                 },
                 { data: 'jumlah', name: 'jumlah' },
                 { 
+                    data: 'jenis', 
+                    name : 'jenis',
+                    render: function (data, type, row) {
+                        if (data == 'S') return 'Subsidi';
+                        if (data == 'N') return 'Non Subsidi';
+                        return '-';
+                    }
+                },
+                { 
                     data: 'uid', 
                     name : 'uid',
                     render: function (data, type, row) {
@@ -242,6 +278,7 @@
             $('#bbm-jam').val('');
             $('#bbm-lintasan').val('');
             $('#bbm-jarak').val('');
+            $('#bbm-jenis').val('');
             $('#bbm-jumlah').val('');
             $('#btn-save-bbm').data('mode', 'create').data('id', '');
         };
@@ -261,6 +298,7 @@
             formData.append('lintasan', $('#bbm-lintasan').val());
             formData.append('id_kapal', $('#bbm-id_kapal').val());
             formData.append('jarak', $('#bbm-jarak').val());
+            formData.append('jenis', $('#bbm-jenis').val());
             formData.append('jumlah', $('#bbm-jumlah').val());
             const ajaxOpts = {
                 url: mode === 'edit'
@@ -307,6 +345,10 @@
 
             formData.append('tanggal', $('#proses-tanggal').val());
             formData.append('jumlah', $('#proses-jumlah').val());
+            let file = $('#proses-file')[0].files[0];
+            if (file) {
+                formData.append('file', file);
+            }
             const ajaxOpts = {
                 url: '{{ url('data_logistik/bbm/proses') }}/' + id,
                 type: 'POST', 
@@ -341,6 +383,7 @@
             $('#bbm-id_kapal').val(btn.data('id_kapal'));
             $('#bbm-lintasan').val(btn.data('lintasan'));
             $('#bbm-jarak').val(btn.data('jarak'));
+            $('#bbm-jenis').val(btn.data('jenis'));
             $('#bbm-jumlah').val(btn.data('jumlah'));
             $('#btn-save-bbm').data('mode', 'edit').data('id', btn.data('id'));
             $('#modal-bbm').modal('show');
@@ -377,6 +420,26 @@
                 });
             });
         });
+    });
+
+    let getPelabuhanUrl = "{{ route('getPelabuhan', ':id') }}";
+    $(document).on('change', '#bbm-id_kapal', function() {
+        var kapalID = $(this).val();
+        if (kapalID) {
+            $.ajax({
+                url: getPelabuhanUrl.replace(':id', kapalID),
+                type: "GET",
+                dataType: "json",
+                success: function(data) {
+                    $('#bbm-lintasan').empty().append('<option value="">-Pilih-</option>');           
+                    $.each(data, function(key, value) {
+                        $('#bbm-lintasan').append('<option value="'+ value.id +'">'+ value.nama +'</option>');
+                    });
+                }
+            });
+        } else {
+            $('#bbm-lintasan').empty().append('<option value="">Tidak ada data</option>');
+        }
     });
 </script>
 @endsection

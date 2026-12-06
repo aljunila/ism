@@ -196,7 +196,7 @@
         <div class="col-sm-2">
             <select name="flow_stage" id="flow_stage" class="form-control">
                 <option value="">Pilih Status</option>
-                <option value="logistik">Logistik</option>
+                <option value="logistik">Permintaan dibuat</option>
                 <option value="purchasing">Purchasing</option>
                 <option value="po">PO</option>
                 <option value="workshop">Workshop</option>
@@ -368,7 +368,10 @@
                     data: 'flow_stage',
                     name: 'flow_stage',
                     render: function(data, type, row) {
-                        return data ?? 'logistik';
+                        if (data == 'logistik' || data == null) {
+                            return 'permintaan dibuat';
+                        }
+                        return data;
                     }
                 },
                 { data: null,
@@ -508,6 +511,7 @@
             xhrFields: { responseType: 'blob' },
             data: {
                 id_kapal: $('#id_kapal').val(),
+                flow_stage: $('#flow_stage').val(),
                 start_date: $('#start_date').val(),
                 end_date: $('#end_date').val(),
                 _token: "{{ csrf_token() }}"

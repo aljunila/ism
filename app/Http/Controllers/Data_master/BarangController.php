@@ -140,19 +140,21 @@ class BarangController extends Controller
             'id_kelompok' => 'required',
             'kode' => 'nullable',
         ]);
-
-        $barang = Barang::create([
-            'nama' => $request->nama,
-            'kode' => $request->kode,
-            'id_kel_barang' => $request->id_kelompok,
-            'deskripsi' => 'Pcs',
-            'is_delete' => 0,
-        ]);
-
-        return response()->json([
-            'id' => $barang->id,
-            'nama' => $barang->nama,
-            'kode' => $barang->kode
-        ]);
+        if (stripos(trim($request->nama), 'oli') === 0) {
+             return response()->json(['status' => false,'message' => 'Data OLI sudah tersedia, silahkan pilih yang ada'], 422);
+        } else {
+            $barang = Barang::create([
+                'nama' => $request->nama,
+                'kode' => $request->kode,
+                'id_kel_barang' => $request->id_kelompok,
+                'deskripsi' => 'Pcs',
+                'is_delete' => 0,
+            ]);
+                return response()->json([
+                'id' => $barang->id,
+                'nama' => $barang->nama,
+                'kode' => $barang->kode
+            ]);
+        }    
     }
 }

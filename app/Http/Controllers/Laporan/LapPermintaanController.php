@@ -131,7 +131,8 @@ class LapPermintaanController extends Controller
         $id= $request->input('id_kapal');
         $start = $request->input('start_date');
         $end = $request->input('end_date');
+        $flow = $request->input('flow_stage');
 
-        return Excel::download(new LapPermintaanExport($id, $start, $end), 'lap_permintaan.xlsx');
+        return Excel::download(new LapPermintaanExport($id, $start, $end, $flow), 'lap_permintaan.xlsx');
     }
 }

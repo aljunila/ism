@@ -389,13 +389,21 @@
                             <div class="col-sm-3">
                                 <label class="col-form-label">Jumlah</label>
                             </div>
-                            <div class="col-sm-9">
+                            <div class="col-sm-4">
                                 <input type="number" class="form-control" name="jumlah" id="jumlah" step="0.01">
                             </div>
                         </div>
                         <div class="mb-1 row">
                             <div class="col-sm-3">
-                                <label class="col-form-label">Nominal</label>
+                                <label class="col-form-label">Harga Satuan</label>
+                            </div>
+                            <div class="col-sm-9">
+                                <input type="number" class="form-control" name="price" id="price" step="0.01">
+                            </div>
+                        </div>
+                        <div class="mb-1 row">
+                            <div class="col-sm-3">
+                                <label class="col-form-label">Total</label>
                             </div>
                             <div class="col-sm-5">
                                 <input type="text" class="form-control" name="amount" id="amount" placeholder="0" inputmode="numeric">
@@ -522,7 +530,7 @@
     }
 
     function maskRupiah(value) {
-        const numberString = (value || '').replace(/\D/g, '');
+        const numberString = String(value || '').replace(/\D/g, '');
 
         if (!numberString) return '';
 
@@ -625,6 +633,10 @@
     }
 
     $(document).on('input', '#amount', function () {
+        this.value = maskRupiah(this.value);
+    });
+
+    $(document).on('input', '#price', function () {
         this.value = maskRupiah(this.value);
     });
 
@@ -1371,6 +1383,7 @@
                      console.log(data);
                     if (vendorSelect) vendorSelect.setValue(data.vendor || '');
                     $('#jumlah').val(data.jumlah);
+                    $('#price').val(maskRupiah(String(data.price).split('.')[0]));
                     $('#amount').val(maskRupiah(String(data.amount).split('.')[0]));
                 },
             });
@@ -1440,6 +1453,7 @@
         // $('#kode_po').val('');
         if (vendorSelect) vendorSelect.setValue('');
         $('#jumlah').val('');
+        $('#price').val('');
         $('#amount').val('');
         setDefaultCurrencyIdr();
         $('#shipping_mode').val('');
@@ -1494,6 +1508,9 @@
         e.preventDefault();
         if ($('#amount').length) {
             $('#amount').val(($('#amount').val() || '').replace(/\./g, ''));
+        }
+        if ($('#price').length) {
+            $('#price').val(($('#price').val() || '').replace(/\./g, ''));
         }
         let formData = new FormData(this);
         $.ajax({
@@ -1573,5 +1590,18 @@
             });
         });
     });
+
+    
+    function hitungTotal() {
+        const jumlah = $('#jumlah').val();
+        const price  = $('#price').val();
+
+        const total = jumlah * price;
+
+        $('#amount').val(maskRupiah(total));
+    }
+
+    $('#jumlah').on('input', hitungTotal);
+    $('#price').on('input', hitungTotal);
 </script>
 @endsection

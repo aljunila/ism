@@ -303,6 +303,16 @@
 
                 $('#modalBarang').modal('hide');
 
+            },
+            error: function(xhr) {
+                $('#modalBarang').modal('hide');
+                if (xhr.status === 422) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Perhatian!',
+                        text: xhr.responseJSON.message
+                    });
+                }
             }
         });
     });

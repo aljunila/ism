@@ -1285,6 +1285,7 @@
                     <div class="col-md-4">
                         <label>Kapal</label>
                         <select id="id_kapal" class="form-control">
+                            <option value="">Pilih</option>
                             @foreach ($daftarkapal as $row)
                                 <option value="{{ $row->id }}">
                                     {{ $row->nama }}
@@ -1297,8 +1298,7 @@
                         <label>Bulan</label>
                         <input type="month"
                             id="periode"
-                            class="form-control"
-                            value="{{ now()->format('Y-m') }}">
+                            class="form-control">
                     </div>
                 </div>
 
@@ -1310,7 +1310,7 @@
     </div>
 
     {{-- ── Permintaan Barang ── --}}
-    @if(!empty($permintaan_dashboard) && count($permintaan_dashboard))
+    @if(!empty($permintaan_dashboard) && count($permintaan_dashboard) && Session::get('previllage') == 3)
     <div class="dash-card">
         <div class="dash-card-header">
             <span class="dash-section-title">

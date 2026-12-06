@@ -80,6 +80,7 @@ class KelBarangController extends Controller
                 ->where('b.id_kapal', $id_kapal)
                 ->where('a.is_delete', 0)
                 ->where('a.kategori', 2)
+                ->orWhere('a.kategori', 0)
                 ->orderBy('a.nama')
                 ->get();
         }

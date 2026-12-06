@@ -11,7 +11,7 @@ class PermintaanBBM extends Model
     use HasFactory;
     public $timestamps = false;
     protected $table = 't_permintaan_bbm';
-    protected $fillable = ['id', 'uid', 'id_kapal', 'nomor', 'tanggal', 'jam', 'lintasan', 'jarak', 'jumlah', 'saldo_awal', 'saldo_akhir', 'ttd', 'status', 'is_delete', 'created_by', 'created_date', 'changed_by', 'changed_date'];
+    protected $fillable = ['id', 'uid', 'id_kapal', 'nomor', 'tanggal', 'jam', 'lintasan', 'jarak', 'jenis', 'jumlah', 'saldo_awal', 'saldo_akhir', 'ttd', 'file', 'status', 'is_delete', 'created_by', 'created_date', 'changed_by', 'changed_date'];
 
     protected $casts = [
         'ttd' => 'array',
@@ -24,7 +24,7 @@ class PermintaanBBM extends Model
 
     public function get_pelabuhan()
     {
-        return  $this->hasOne(Pelabuhan::class, 'id', 'id_pelabuhan')->first();
+        return  $this->hasOne(Pelabuhan::class, 'id', 'lintasan')->first();
     }
     
 }

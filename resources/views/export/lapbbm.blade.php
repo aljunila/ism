@@ -37,10 +37,10 @@
     @foreach($fleet as $f)
         <th style="{{$styleTh}}">Jumlah</th>
         <th style="{{$styleTh}}">Jam Operasi</th>
-        <th style="{{$styleTh}}">Rata-Rata</th>
+        <th style="{{$styleTh}}">Pemakaian/Jam</th>
         <th style="{{$styleTh}}">Jumlah</th>
         <th style="{{$styleTh}}">Jam Operasi</th>
-        <th style="{{$styleTh}}">Rata-Rata</th>
+        <th style="{{$styleTh}}">Pemakaian/Jam</th>
     @endforeach
     </tr>
     @php
@@ -163,7 +163,7 @@
                 : 0;
         @endphp
 
-        <th style="{{ $styleTh }}">Overall</th>
+        <th style="{{ $styleTh }}">Total Pemakaian</th>
         <th style="{{ $styleTh }}" rowspan="3"></th>
         <th style="{{ $styleTh }}">{{ $r['me'] }}</th>
         <th style="{{ $styleTh }}">{{ $r['jam_me'] }}</th>

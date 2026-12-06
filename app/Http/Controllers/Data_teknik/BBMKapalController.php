@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BBMKapal;
 use App\Models\LogBBM;
 use App\Models\Kapal;
+use App\Models\Pelabuhan;
 use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 use DB;

@@ -39,8 +39,8 @@
                     <th>Status</th>
                     <th>Jenis</th>
                     <th>Jumlah</th>
-                    <th>Saldo Akhir</th>
-                    <th>Jam Operasional</th>
+                    <th>Saldo Akhir (Liter)</th>
+                    <th>Jam Operasional (Jam)</th>
                     <th>Aksi</th>
                 </tr>
             </thead>
@@ -128,7 +128,7 @@
                 <div class="mb-1">
                     <div class="row">
                         <div class="col-4">
-                            <label class="form-label">Jam Operasional</label>
+                            <label class="form-label">Jam Operasional (Jam)</label>
                         </div>
                         <div class="col-4">
                              <input type="number" id="bbm-jam_me" class="form-control" placeholder="ME">

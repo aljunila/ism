@@ -61,6 +61,10 @@ class PermintaanBBMController extends Controller
                 $kapal = Kapal::find($row->id_kapal);
                 return $kapal ? $kapal->nama : '-';
             })
+            ->addColumn('lintasan', function ($row) {
+                $lintasan = Pelabuhan::find($row->lintasan);
+                return $lintasan ? $lintasan->nama : '-';
+            })
             ->addColumn('aksi', function ($row) {
                 return view('data_logistik.bbm.partials.actions', compact('row'))->render();
             })
@@ -119,6 +123,7 @@ class PermintaanBBMController extends Controller
             'lintasan' => $request->post('lintasan'),
             'jarak' => $request->post('jarak'),
             'jumlah' => $request->post('jumlah'),
+            'jenis' => $request->post('jenis'),
             'ttd' => $ttd,
             'is_delete' => 0,
             'created_by' => Session::get('userid'),
@@ -142,6 +147,7 @@ class PermintaanBBMController extends Controller
                 'lintasan' => $request->post('lintasan'),
                 'jarak' => $request->post('jarak'),
                 'jumlah' => $request->post('jumlah'),
+                'jenis' => $request->post('jenis'),
                 'changed_by' => Session::get('userid'),
             ]);
             if($validated){
@@ -243,13 +249,19 @@ class PermintaanBBMController extends Controller
                 'saldo'       => $saldo_akhir,
                 'changed_by'   => Session::get('userid'),
             ]);
+            if ($request->hasFile('file')) {
+                $file = $request->file('file');
+                $nama_file = time() . "_" . str_replace(" ", "_", $file->getClientOriginalName());
+                $file->move(public_path('file_bbm'), $nama_file);
+            }
                     
             $updatereq = PermintaanBBM::where('id',$id)->update([
                 'jumlah'       => $request->input('jumlah'),
-                'status'        => 2,
-                'saldo_awal' => $saldo_awal,
-                'saldo_akhir' => $saldo_akhir,
+                'status'       => 2,
+                'saldo_awal'   => $saldo_awal,
+                'saldo_akhir'  => $saldo_akhir,
                 'uid_kirim'    => $save->uid,
+                'file'         => $nama_file, 
                 'created_by' => Session::get('userid'),
             ]);
 

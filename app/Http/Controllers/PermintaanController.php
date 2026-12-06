@@ -251,6 +251,15 @@ class PermintaanController extends Controller
         return $clean === '' ? 0 : (float) $clean;
     }
 
+    private function normalizePrice($value): float
+    {
+        if ($value === null) {
+            return 0;
+        }
+        $clean = preg_replace('/[^\d\-]/', '', (string) $value);
+        return $clean === '' ? 0 : (float) $clean;
+    }
+
     private function normalizeQuantity($value): ?int
     {
         if ($value === null || $value === '') {
@@ -1146,6 +1155,7 @@ class PermintaanController extends Controller
         $procurementChannel = $up->procurement_channel;
         $keterangan = 'Barang diproses oleh logistik';
         $amount = $this->normalizeAmount($request->input('amount'));
+        $price = $this->normalizePrice($request->input('price'));
         $currencyId = $request->input('id_currency');
         $shippingMode = $request->input('shipping_mode');
         $shippingPoint = $request->input('shipping_point');
@@ -1196,7 +1206,7 @@ class PermintaanController extends Controller
                 return response()->json(['message' => 'Transisi purchasing tidak valid'], 422);
             }
             if($target!=2) {
-                if ($amount <= 0 || !$currencyId || !$vendor || !$jumlah) {
+                if ($amount <= 0 || !$currencyId || !$vendor || !$jumlah || !$price) {
                     return response()->json(['message' => 'Vendor, jumlah, nominal, dan mata uang wajib diisi untuk purchasing'], 422);
                 }
             }
@@ -1292,6 +1302,7 @@ class PermintaanController extends Controller
             $target,
             $vendor,
             $jumlah,
+            $price,
             $amount,
             $currencyId,
             $tanggalLog,
@@ -1320,6 +1331,7 @@ class PermintaanController extends Controller
                     'vendor' => $vendor,
                     'jumlah' => $jumlah,
                     'status_purchasing' => ((string) $target === '4') ? 'bought' : 'on_buy',
+                    'price' => $price,
                     'amount' => $amount,
                     'id_currency' => $currencyId ?: null,
                     'tanggal_beli' => $tanggalLog,
@@ -1352,6 +1364,8 @@ class PermintaanController extends Controller
                 $poPayload = [
                     'nomor_po' => $kodePo,
                     'status_po' => ((string) $target === '4') ? 'done' : 'on_process',
+                    'vendor' => $vendor,
+                    'price' => $price,
                     'amount' => $amount,
                     'jumlah' => $jumlah,
                     'id_currency' => $currencyId ?: null,
@@ -1842,7 +1856,7 @@ class PermintaanController extends Controller
             $join->on('c.id_barang', '=', 'a.id_barang')
                 ->on('c.id_cabang', '=', 'e.id_cabang');
         })
-        ->leftJoin('m_kel_barang as f', 'f.id', '=', 'b.id_kel_barang')
+        ->leftJoin('m_kel_baranga as f', 'f.id', '=', 'b.id_kel_barang')
         ->select(
             'a.id',
             'b.id as id_barang',
@@ -1855,6 +1869,7 @@ class PermintaanController extends Controller
         )
         ->where('d.id_kapal', $kapal)
         ->where('a.is_delete', 0)
+        ->where('c.is_delete', 0)
         ->where('a.flow_stage', 'workshop')
         ->when($bagian !== null && $bagian !== '', function ($query) use ($bagian) {
             $query->where(function ($q) use ($bagian) {

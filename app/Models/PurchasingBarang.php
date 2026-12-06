@@ -18,6 +18,7 @@ class PurchasingBarang extends Model
         'vendor',
         'status_purchasing',
         'jumlah',
+        'price',
         'amount',
         'id_currency',
         'rate_to_idr',

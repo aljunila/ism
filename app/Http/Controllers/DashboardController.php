@@ -482,13 +482,13 @@ class DashboardController extends Controller
 
     public function grafikPermintaan(Request $request)
     {
-        $request->validate([
-            'id_kapal' => 'required|exists:kapal,id',
-            'periode' => 'required|date_format:Y-m',
-        ]);
-
-        $periode = Carbon::createFromFormat('!Y-m', $request->periode);
-
+        $roleJenis = Session::get('previllage');
+        $id_kapal = ($roleJenis == 3) ? Session::get('id_kapal') : $request->input('id_kapal');
+        if($request->input('periode')) {
+            $periode = Carbon::createFromFormat('!Y-m', $request->input('periode'));
+        } else {
+            $periode = '';
+        }
         $daftarStatus = [
             'logistik',
             'po',
@@ -499,11 +499,15 @@ class DashboardController extends Controller
 
         $dataGrafik = DB::table('t_detail_permintaan as a')
             ->join('t_permintaan_barang as b', 'a.id_permintaan', '=', 'b.id')
-            ->where('b.id_kapal', $request->id_kapal)
-            ->whereBetween('b.tanggal', [
-                $periode->copy()->startOfMonth()->toDateString(),
-                $periode->copy()->endOfMonth()->toDateString()
-            ])
+            ->when($id_kapal, function($query, $id_kapal) {
+                    return $query->where('b.id_kapal', $id_kapal);
+                })
+            ->when($periode, function($query) use ($periode) {
+                return $query->whereBetween('b.tanggal', [
+                    $periode->copy()->startOfMonth()->toDateString(),
+                    $periode->copy()->endOfMonth()->toDateString()
+                ]);
+            })
             ->select('a.flow_stage', DB::raw('COUNT(*) as total'))
             ->groupBy('a.flow_stage')
             ->pluck('total', 'flow_stage');
@@ -514,7 +518,7 @@ class DashboardController extends Controller
         $totalPermintaan = array_sum($hasilGrafik->toArray());
 
         return response()->json([
-            'labels' => ['Logistik', 'PO', 'Purchasing', 'Workshop', 'Selesai'],
+            'labels' => ['Permintaan dibuat', 'PO', 'Purchasing', 'Workshop', 'Selesai'],
             'data' => $hasilGrafik->values(),
             'total' => $totalPermintaan
         ]);

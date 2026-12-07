@@ -1856,7 +1856,7 @@ class PermintaanController extends Controller
             $join->on('c.id_barang', '=', 'a.id_barang')
                 ->on('c.id_cabang', '=', 'e.id_cabang');
         })
-        ->leftJoin('m_kel_baranga as f', 'f.id', '=', 'b.id_kel_barang')
+        ->leftJoin('m_kel_barang as f', 'f.id', '=', 'b.id_kel_barang')
         ->select(
             'a.id',
             'b.id as id_barang',

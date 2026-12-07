@@ -319,9 +319,9 @@
         filterTable('search-doc-kru', 'table-doc-kru', 'no-result-kru');
     });
 
-    const namaKapal = @json($bbm->pluck('nama'));
-    const dataME = @json($bbm->pluck('total_me'));
-    const dataAE = @json($bbm->pluck('total_ae'));
+    const namaKapal = @json($chartLabels);
+    const dataME = @json($chartME);
+    const dataAE = @json($chartAE);
 
     const ctx = document
         .getElementById('grafikBBMKapal')
@@ -374,7 +374,7 @@
                 x: {
                     title: {
                         display: true,
-                        text: 'Nama Kapal'
+                        text: '{{ $modeGrafik == "bulanan" ? "Nama Kapal" : "Bulan" }}'
                     }
                 },
                 y: {
@@ -1221,20 +1221,86 @@
         {{-- Grafik BBM --}}
         <div style="width: 75%; padding: 0 12px;">
             <div class="card h-100">
-                <div class="card-header">
-                    <h5 class="mb-0">Grafik Pemakaian BBM</h5>
-                    <small class="text-muted">
-                        {{ \Carbon\Carbon::parse($periodeGrafik)->translatedFormat('F Y') }}
-                    </small>
-
-                    <form method="GET" action="{{ url()->current() }}" class="d-flex align-items-center gap-2">
-                        <input type="month" id="month" name="periode" class="form-control"  value="{{ $periodeGrafik }}" onchange="this.form.submit()">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <h5 class="mb-0">Grafik Pemakaian BBM</h5>
+                        <small class="text-muted">
+                            {{ $judulGrafik }}
+                        </small>
+                    </div>
+                    <form method="GET" action="{{ url()->current() }}" class="d-flex align-items-center gap-2 flex-wrap">
+                        <select name="mode" class="form-select" onchange="this.form.submit()">
+                            @if(Session::get('previllage') != 3)
+                            <option value="bulanan" {{ $modeGrafik == 'bulanan' ? 'selected' : '' }}>Per Bulan</option>
+                            @endif
+                            <option value="kapal" {{ $modeGrafik == 'kapal' ? 'selected' : '' }}>Per Kapal</option>
+                        </select>
+                        @if($modeGrafik == 'bulanan')
+                            <input type="month" name="periode" class="form-control" value="{{ $periodeGrafik }}" onchange="this.form.submit()">
+                        @else
+                            <select name="id_kapal" class="form-select" onchange="this.form.submit()">
+                                @foreach($kapalList as $kapal)
+                                    <option value="{{ $kapal->id }}" {{ $idKapalGrafik == $kapal->id ? 'selected' : '' }}>{{ $kapal->nama }}</option>
+                                @endforeach
+                            </select>
+                            <input type="number" name="tahun" class="form-control" style="width: 110px;" min="2000" max="2100" value="{{ $tahunGrafik }}" onchange="this.form.submit()">
+                        @endif
                     </form>
                 </div>
-
+        
                 <div class="card-body">
                     <div style="position: relative; height: 400px;">
                         <canvas id="grafikBBMKapal"></canvas>
+                    </div>
+                </div>
+                <div class="card-body pt-0">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped text-nowrap">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Pemakaian</th>
+                                    @foreach($tabelGrafik as $row)
+                                        <th class="text-end">{{ $row['nama'] }}</th>
+                                    @endforeach
+                                    <th class="text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <th>ME (Liter)</th>
+                                    @foreach($tabelGrafik as $row)
+                                        <td class="text-end">
+                                            {{ number_format($row['me'], 0, ',', '.') }}
+                                        </td>
+                                    @endforeach
+                                    <td class="text-end fw-bold">
+                                        {{ number_format($tabelGrafik->sum('me'), 0, ',', '.') }}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>AE (Liter)</th>
+                                    @foreach($tabelGrafik as $row)
+                                        <td class="text-end">
+                                            {{ number_format($row['ae'], 0, ',', '.') }}
+                                        </td>
+                                    @endforeach
+                                    <td class="text-end fw-bold">
+                                        {{ number_format($tabelGrafik->sum('ae'), 0, ',', '.') }}
+                                    </td>
+                                </tr>
+                                <tr class="table-light fw-bold">
+                                    <th>Total (Liter)</th>
+                                    @foreach($tabelGrafik as $row)
+                                        <td class="text-end">
+                                            {{ number_format($row['total'], 0, ',', '.') }}
+                                        </td>
+                                    @endforeach
+                                    <td class="text-end">
+                                        {{ number_format($tabelGrafik->sum('total'), 0, ',', '.') }}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>

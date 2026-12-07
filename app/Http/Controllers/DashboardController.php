@@ -313,6 +313,14 @@ class DashboardController extends Controller
                 ->get();
         }
 
+        $modeGrafik = request('mode', 'bulanan');
+
+        if (!in_array($modeGrafik, ['bulanan', 'kapal'])) {
+            $modeGrafik = 'bulanan';
+        }
+        if ((int) Session::get('previllage') === 3) {
+            $modeGrafik = 'kapal';
+        }
         $periodeGrafik = request('periode', now()->format('Y-m'));
         try {
             $tanggalGrafik = Carbon::createFromFormat('!Y-m', $periodeGrafik);
@@ -320,36 +328,130 @@ class DashboardController extends Controller
             $tanggalGrafik = now()->startOfMonth();
             $periodeGrafik = now()->format('Y-m');
         }
+        $tahunGrafik = request('tahun', now()->year);
+        if (!is_numeric($tahunGrafik) || $tahunGrafik < 2000 || $tahunGrafik > 2100) {
+            $tahunGrafik = now()->year;
+        }
+
+        $tahunGrafik = (int) $tahunGrafik;
         $awalBulan = $tanggalGrafik->copy()->startOfMonth();
         $akhirBulan = $tanggalGrafik->copy()->endOfMonth();
 
-        $bbm = DB::table('kapal as k')
-                        ->leftJoin('t_log_bbm as l', function ($join) use ($awalBulan, $akhirBulan) {
-                            $join->on('l.id_kapal', '=', 'k.id')
-                                ->where('l.is_delete', 0)
-                                ->where('l.id_jenis', 1)
-                                ->whereBetween('l.tanggal', [
-                                    $awalBulan->toDateString(),
-                                    $akhirBulan->toDateString()
-                                ]);
-                        })
-                        ->where('k.status', 'A')
-                        ->select(
-                            'k.id',
-                            'k.nama',
-                            DB::raw('COALESCE(SUM(l.me), 0) as total_me'),
-                            DB::raw('COALESCE(SUM(l.ae), 0) as total_ae')
-                        );
-
+        // Query daftar kapal berdasarkan role
+        $kapalQuery = DB::table('kapal')->where('status', 'A');
         if ((int) $roleJenis === 2) {
-            $bbm->where('k.pemilik', Session::get('id_perusahaan'));
-        } else if ((int) $roleJenis === 3) {
-            $bbm->where('k.id', Session::get('id_kapal'));
-        } else if ((int) $roleJenis === 6) {
-            $bbm->where('k.id_cabang', Session::get('id_cabang'));
+            $kapalQuery->where('pemilik', Session::get('id_perusahaan'));
+        } elseif ((int) $roleJenis === 3) {
+            $kapalQuery->where('id', Session::get('id_kapal'));
+        } elseif ((int) $roleJenis === 6) {
+            $kapalQuery->where('id_cabang', Session::get('id_cabang'));
         }
-        $data['bbm'] = $bbm->groupBy('k.id', 'k.nama')->orderBy('k.nama')->get();
+        $kapalList = $kapalQuery->select('id', 'nama')->orderBy('nama')->get();
+
+        // MODE BULANAN
+        if ($modeGrafik === 'bulanan') {
+            $bbm = DB::table('kapal as k')
+                ->leftJoin('t_log_bbm as l', function ($join) use ($awalBulan, $akhirBulan) {
+                    $join->on('l.id_kapal', '=', 'k.id')
+                        ->where('l.is_delete', 0)->where('l.id_jenis', 1)
+                        ->whereBetween('l.tanggal', [
+                            $awalBulan->toDateString(),
+                            $akhirBulan->toDateString()
+                        ]);
+                })
+                ->where('k.status', 'A')
+                ->select(
+                    'k.id', 'k.nama',
+                    DB::raw('COALESCE(SUM(l.me), 0) as total_me'),
+                    DB::raw('COALESCE(SUM(l.ae), 0) as total_ae')
+                );
+            if ((int) $roleJenis === 2) {
+                $bbm->where('k.pemilik', Session::get('id_perusahaan'));
+            } elseif ((int) $roleJenis === 3) {
+                $bbm->where('k.id', Session::get('id_kapal'));
+            } elseif ((int) $roleJenis === 6) {
+                $bbm->where('k.id_cabang', Session::get('id_cabang'));
+            }
+            $bbm = $bbm->groupBy('k.id', 'k.nama')->orderBy('k.nama')->get();
+
+            $chartLabels = $bbm->pluck('nama')->toArray();
+            $chartME = $bbm->pluck('total_me')->toArray();
+            $chartAE = $bbm->pluck('total_ae')->toArray();
+            $judulGrafik = $tanggalGrafik->translatedFormat('F Y');
+        }
+        // MODE KAPAL
+        else {
+            $idKapalGrafik = request('id_kapal');
+            // Pastikan kapal yang dipilih termasuk daftar kapal yang boleh diakses
+            if (!$kapalList->contains('id', $idKapalGrafik)) {
+                $idKapalGrafik = $kapalList->first()->id ?? null;
+            }
+            $dataTahunan = collect();
+            if ($idKapalGrafik) {
+                $dataTahunan = DB::table('t_log_bbm')
+                    ->where('id_kapal', $idKapalGrafik)->where('is_delete', 0)->where('id_jenis', 1)
+                    ->whereYear('tanggal', $tahunGrafik)
+                    ->select(
+                        DB::raw('MONTH(tanggal) as bulan'),
+                        DB::raw('COALESCE(SUM(me), 0) as total_me'),
+                        DB::raw('COALESCE(SUM(ae), 0) as total_ae')
+                    )
+                    ->groupBy(DB::raw('MONTH(tanggal)'))
+                    ->orderBy(DB::raw('MONTH(tanggal)'))
+                    ->get()
+                    ->keyBy('bulan');
+            }
+            $chartLabels = [
+                'Januari', 'Februari', 'Maret',
+                'April', 'Mei', 'Juni',
+                'Juli', 'Agustus', 'September',
+                'Oktober', 'November', 'Desember'
+            ];
+            $chartME = [];
+            $chartAE = [];
+            for ($bulan = 1; $bulan <= 12; $bulan++) {
+                $row = $dataTahunan->get($bulan);
+                $chartME[] = $row->total_me ?? 0;
+                $chartAE[] = $row->total_ae ?? 0;
+            }
+            $namaKapalGrafik = $kapalList->firstWhere('id', $idKapalGrafik)->nama ?? '';
+            $judulGrafik = $namaKapalGrafik . ' - Tahun ' . $tahunGrafik;
+        }
+
+        $tabelGrafik = collect();
+        if ($modeGrafik === 'bulanan') {
+            $tabelGrafik = $bbm->map(function ($row) {
+                return [
+                    'nama' => $row->nama,
+                    'me' => (float) $row->total_me,
+                    'ae' => (float) $row->total_ae,
+                    'total' => (float) $row->total_me + (float) $row->total_ae,
+                ];
+            });
+        } else {
+            for ($bulan = 1; $bulan <= 12; $bulan++) {
+                $me = (float) ($chartME[$bulan - 1] ?? 0);
+                $ae = (float) ($chartAE[$bulan - 1] ?? 0);
+                $tabelGrafik->push([
+                    'nama' => $chartLabels[$bulan - 1],
+                    'me' => $me,
+                    'ae' => $ae,
+                    'total' => $me + $ae,
+                ]);
+            }
+        }
+        
+        $data['tabelGrafik'] = $tabelGrafik;
+        $data['bbm'] = $bbm ?? collect();
+        $data['modeGrafik'] = $modeGrafik;
         $data['periodeGrafik'] = $periodeGrafik;
+        $data['tahunGrafik'] = $tahunGrafik;
+        $data['idKapalGrafik'] = $idKapalGrafik ?? null;
+        $data['kapalList'] = $kapalList;
+        $data['chartLabels'] = $chartLabels;
+        $data['chartME'] = $chartME;
+        $data['chartAE'] = $chartAE;
+        $data['judulGrafik'] = $judulGrafik;
 
         $saldobbm = DB::table('t_bbm_kapal as a')
                     ->leftjoin('kapal as b', 'a.id_kapal', '=', 'b.id')

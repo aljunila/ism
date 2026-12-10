@@ -7,6 +7,7 @@ use App\Models\Mutasi;
 use App\Models\Perusahaan;
 use App\Models\Karyawan;
 use App\Models\Jabatan;
+use App\Models\Cabang;
 use App\Models\KodeForm;
 use App\Models\FormISM;
 use App\Models\Kapal;
@@ -27,6 +28,7 @@ class MutasiController extends Controller
         $data['jabatan'] = Jabatan::where('status', 'A')->get();
         $data['karyawan'] = Karyawan::where('status', 'A')->get();
         $data['kapal'] = Kapal::where('status', 'A')->get();
+        $data['cabang'] = Cabang::where('is_delete', 0)->get();
         return view('data_crew.mutasi.index', $data);
     }
 
@@ -62,15 +64,27 @@ class MutasiController extends Controller
             ->addIndexColumn()
             ->addColumn('jabatan', function ($row) {
                 $jabatan = Jabatan::find($row->id_jabatan);
-                return $jabatan ? $jabatan->nama : '-';
+                return $jabatan ? $jabatan->nama : '';
+            })
+            ->addColumn('ke_jabatan', function ($row) {
+                $jb = Jabatan::find($row->ke_jabatan);
+                return $jb ? $jb->nama : '';
             })
             ->addColumn('dari_perusahaan', function ($row) {
                 $perusahaan = Perusahaan::find($row->dari_perusahaan);
-                return $perusahaan ? $perusahaan->kode : '-';
+                return $perusahaan ? $perusahaan->kode : '';
             })
             ->addColumn('ke_perusahaan', function ($row) {
                 $ps = Perusahaan::find($row->ke_perusahaan);
-                return $ps ? $ps->kode : '-';
+                return $ps ? $ps->kode : '';
+            })
+             ->addColumn('dari_cabang', function ($row) {
+                $cabang = Cabang::find($row->dari_cabang);
+                return $cabang ? $cabang->cabang : '';
+            })
+            ->addColumn('ke_cabang', function ($row) {
+                $cb = Cabang::find($row->ke_cabang);
+                return $cb ? $cb->cabang : '';
             })
             ->addColumn('aksi', function ($row) {
                 return view('data_crew.mutasi.partials.actions', compact('row'))->render();
@@ -97,13 +111,15 @@ class MutasiController extends Controller
           'uid' => Str::uuid()->toString(),
           'kode' => 'el0610',
           'id_karyawan' => $request->input('id_karyawan'),
+          'jenis' => $request->input('jenis'),
           'dari_perusahaan' => $karyawan->id_perusahaan,
           'dari_kapal' => $karyawan->id_kapal,
           'dari_cabang' => $karyawan->id_cabang,
           'ke_perusahaan' => $request->input('ke_perusahaan'),
           'ke_kapal' => $request->input('ke_kapal'),
-          'ke_cabang' => $request->input('id_cabang'),
+          'ke_cabang' => $request->input('ke_cabang'),
           'id_jabatan' => $karyawan->id_jabatan,
+          'ke_jabatan' => $request->input('ke_jabatan'),
           'tgl_naik' => $request->input('tgl_naik'),
           'tgl_turun' => $request->input('tgl_turun'),
           'ket' => $request->input('keterangan'),
@@ -117,6 +133,7 @@ class MutasiController extends Controller
                 'id_perusahaan' => $save->ke_perusahaan,
                 'id_kapal' => $save->ke_kapal,
                 'id_cabang' => $save->ke_cabang,
+                'id_jabatan' => $save->ke_jabatan,
                 'changed_by' => Session::get('userid'),
             ]); 
 
@@ -136,6 +153,8 @@ class MutasiController extends Controller
         $up = Mutasi::find($id)->update([
           'ke_perusahaan' => $request->input('ke_perusahaan'),
           'ke_kapal' => $request->input('ke_kapal'),
+          'ke_cabang' => $request->input('ke_cabang'),
+          'ke_jabatan' => $request->input('ke_jabatan'),
           'tgl_naik' => $request->input('tgl_naik'),
           'tgl_turun' => $request->input('tgl_turun'),
           'ket' => $request->input('keterangan'),
@@ -143,10 +162,18 @@ class MutasiController extends Controller
         ]);
         
         $save = Karyawan::where('id',$get->id_karyawan)->update([
-          'id_perusahaan' => $get->ke_perusahaan,
-          'id_kapal' => $get->ke_kapal,
+          'id_perusahaan' => $request->input('ke_perusahaan'),
+          'id_kapal' => $request->input('ke_kapal'),
+          'id_cabang' => $request->input('ke_cabang'),
+          'id_jabatan' => $request->input('ke_jabatan'),
           'changed_by' => Session::get('userid'),
         ]); 
+
+        $up2 =  User::where('id_karyawan',$get->id_karyawan)->update([
+                'id_perusahaan' => $request->input('ke_perusahaan'),
+                'id_kapal' => $request->input('ke_kapal'),
+                'changed_by' => Session::get('userid'),
+            ]); 
         return response()->json(['message' => 'Mutasi diperbarui']);
     }
 

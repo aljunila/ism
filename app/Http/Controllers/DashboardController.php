@@ -44,20 +44,20 @@ class DashboardController extends Controller
     public function show()
     {
         $data['active'] = "dashboard";
-        $roleJenis = Session::get('previllage'); // sudah dimapping di middleware
+
+        $roleJenis = Session::get('previllage');
         $userId = Session::get('userid');
-        $data['pre'] = $roleJenis;
+        $id_cabang = Session::get('id_cabang');
         $id_perusahaan = Session::get('id_perusahaan');
-        if($roleJenis==2) {
-            $data['daftarkapal'] = Kapal::where('status','A')->where('pemilik', $id_perusahaan)->get();
-        } else if($roleJenis==3) {
-            $data['daftarkapal'] = Kapal::where('status', 'A')->where('id', Session::get('id_kapal'))->get();
-        } else if($roleJenis==6) {
-            $data['daftarkapal'] = Kapal::where('status', 'A')->where('id_cabang', Session::get('id_cabang'))->get();
-        } else {
-            $data['daftarkapal'] = Kapal::where('status','A')->get();
-        }
+        $data['pre'] = $roleJenis;
         $data['com'] = Perusahaan::where('id', $id_perusahaan)->first();
+
+        // Jika perusahaan tidak ditemukan dan user role kapal
+        if (!$data['com'] && (int) $roleJenis === 3) {
+            $pemilik = Kapal::where('id', Session::get('id_kapal'))->value('pemilik');
+
+            $data['com'] = Perusahaan::where('id', $pemilik)->first();
+        }
         $data['document'] = collect();
         $data['doc_kru'] = collect();
         $data['count_doc'] = 0;
@@ -67,130 +67,11 @@ class DashboardController extends Controller
         $data['pending_kirim_otps'] = collect();
         $data['pending_turun_otps'] = collect();
         $tanggal = Carbon::today()->addDays(45)->format('Y-m-d');
-        if(($roleJenis==1) || ($roleJenis==5)) { // superadmin
-            $data['perusahaan'] = Perusahaan::count();
-            $data['kapal'] = Kapal::where('status','A')->count();
-            $data['karyawan'] = Karyawan::where('status','A')->where('resign','N')->count();
-            $data['user'] = DB::table('user')
-                            ->leftjoin('karyawan', 'karyawan.id', 'user.id_karyawan')
-                            ->where('karyawan.status','A')->where('karyawan.resign','N')
-                            ->count();
-            $data['document'] = FileUpload::where('status', 'A')->where('tgl_expired', '<=', $tanggal)->whereNotNull('id_kapal')->orderBy('tgl_expired','ASC')->get();
-            $data['count_doc'] = count($data['document']);
-            $data['doc_kru'] =  DB::table('file_upload as a')
-                                ->select('a.*', 'b.nama as karyawan', 'c.nama as kapal', 'd.nama as filename')
-                                ->leftJoin('karyawan as b', 'a.id_karyawan', '=', 'b.id')
-                                ->leftJoin('kapal as c', 'b.id_kapal', '=', 'c.id')
-                                ->leftJoin('master_file as d', 'a.id_file', '=', 'd.id')
-                                ->where('a.status', 'A')
-                                ->where('b.status', 'A')
-                                ->where('b.resign', 'N')
-                                ->whereDate('a.tgl_expired', '<=', $tanggal)
-                                ->whereNotNull('a.id_karyawan')
-                                ->orderBy('tgl_expired','ASC')
-                                ->get();
-            $data['count_dockru'] = count($data['doc_kru']);
-        } elseif($roleJenis==2) { // admin perusahaan
-            $data['kapal'] = Kapal::where('status','A')->where('pemilik', $id_perusahaan)->count();
-            $data['karyawan'] = Karyawan::where('status','A')->where('resign','N')->where('id_perusahaan', $id_perusahaan)->count();
-            $data['user'] = DB::table('user')
-                            ->leftjoin('karyawan', 'karyawan.id', 'user.id_karyawan')
-                            ->where('karyawan.status','A')->where('karyawan.resign','N')
-                            ->where('karyawan.id_perusahaan', $id_perusahaan)
-                            ->count();
-            $query = FileUpload::where('status', 'A')->where('tgl_expired', '<=', $tanggal);
-            $query->whereIn('id_kapal', Kapal::where('pemilik', Session::get('id_perusahaan'))->pluck('id'));
-            $data['document'] = $query->orderBy('tgl_expired','ASC')->get();
-            $data['count_doc'] = count($data['document']);
-            $data['doc_kru'] = DB::table('file_upload as a')
-                                ->select('a.*', 'b.nama as karyawan', 'c.nama as kapal', 'd.nama as filename')
-                                ->leftJoin('karyawan as b', 'a.id_karyawan', '=', 'b.id')
-                                ->leftJoin('kapal as c', 'b.id_kapal', '=', 'c.id')
-                                ->leftJoin('master_file as d', 'a.id_file', '=', 'd.id')
-                                ->where('a.status', 'A')
-                                ->where('b.status', 'A')
-                                ->where('b.resign', 'N')
-                                ->whereDate('a.tgl_expired', '<=', $tanggal)
-                                ->where('b.id_perusahaan', $id_perusahaan)
-                                ->whereNotNull('a.id_karyawan')
-                                ->orderBy('tgl_expired','ASC')
-                                ->get();
-            $data['count_dockru'] = count($data['doc_kru']);
-        } elseif($roleJenis==3) { // user kapal
-            $id_kapal = Session::get('id_kapal');
-            $kapal = Kapal::where('id', $id_kapal)->first();
-            if (!$data['com'] && $kapal) {
-                $data['com'] = Perusahaan::where('id', $kapal->pemilik)->first();
-            }
-            $data['karyawan'] = Karyawan::where('status','A')->where('resign','N')->where('id_kapal', $id_kapal)->count();
-            $data['user'] = DB::table('user')
-                            ->leftjoin('karyawan', 'karyawan.id', 'user.id_karyawan')
-                            ->where('karyawan.status','A')->where('karyawan.resign','N')
-                            ->where('karyawan.id_kapal', $id_kapal)
-                            ->count();
-            $data['document'] = FileUpload::where('status', 'A')
-                                ->where('tgl_expired', '<=', $tanggal)
-                                ->where('id_kapal', $id_kapal)
-                                ->orderBy('tgl_expired','ASC')
-                                ->get();
-            $data['count_doc'] = count($data['document']);
-            $data['doc_kru'] =  DB::table('file_upload as a')
-                                ->select('a.*', 'b.nama as karyawan', 'c.nama as kapal', 'd.nama as filename')
-                                ->leftJoin('karyawan as b', 'a.id_karyawan', '=', 'b.id')
-                                ->leftJoin('kapal as c', 'b.id_kapal', '=', 'c.id')
-                                ->leftJoin('master_file as d', 'a.id_file', '=', 'd.id')
-                                ->where('a.status', 'A')
-                                ->where('b.status', 'A')
-                                ->where('b.resign', 'N')
-                                ->whereDate('a.tgl_expired', '<=', $tanggal)
-                                ->where('b.id_kapal', $id_kapal)
-                                ->whereNotNull('a.id_karyawan')
-                                ->orderBy('tgl_expired','ASC')
-                                ->get();
-            $data['count_dockru'] = count($data['doc_kru']);
-        } elseif($roleJenis==6) { // cabang
-            $id_cabang = Session::get('id_cabang');
-            $kapal = Kapal::where('id_cabang', $id_cabang)->get();
-            $data['karyawan'] = DB::table('karyawan as a')
-                                ->leftJoin('kapal as b', 'a.id_kapal', '=', 'b.id')
-                                ->select('a.*')
-                                ->where('a.status','A')->where('a.resign','N')
-                                ->where(function ($q) use ($id_cabang) {
-                                    $q->where('a.id_cabang', $id_cabang)->orWhere('b.id_cabang', $id_cabang);
-                                })->count();
-            $data['user'] = DB::table('user')
-                            ->leftjoin('karyawan', 'karyawan.id', 'user.id_karyawan')
-                            ->leftJoin('kapal', 'karyawan.id_kapal', '=', 'kapal.id')
-                            ->where('karyawan.status','A')->where('karyawan.resign','N')
-                            ->where(function ($q) use ($id_cabang) {
-                                    $q->where('karyawan.id_cabang', $id_cabang)->orWhere('kapal.id_cabang', $id_cabang);
-                                })
-                            ->count();
-            $query = FileUpload::where('status', 'A')->where('tgl_expired', '<=', $tanggal);
-                    $query->whereIn('id_kapal', Kapal::where('id_cabang', Session::get('id_cabang'))->pluck('id'));
-            $data['document'] = $query->orderBy('tgl_expired','ASC')->get();
-            $data['count_doc'] = $query->count();
-            $data['doc_kru'] =  DB::table('file_upload as a')
-                                ->select('a.*', 'b.nama as karyawan', 'c.nama as kapal', 'd.nama as filename')
-                                ->leftJoin('karyawan as b', 'a.id_karyawan', '=', 'b.id')
-                                ->leftJoin('kapal as c', 'b.id_kapal', '=', 'c.id')
-                                ->leftJoin('master_file as d', 'a.id_file', '=', 'd.id')
-                                ->where('a.status', 'A')
-                                ->where('b.status', 'A')
-                                ->where('b.resign', 'N')
-                                ->whereDate('a.tgl_expired', '<=', $tanggal)
-                                ->where('c.id_cabang', $id_cabang)
-                                ->whereNotNull('a.id_karyawan')
-                                ->orderBy('tgl_expired','ASC')
-                                ->get();
-            $data['count_dockru'] = count($data['doc_kru']);
-        } else {
-            $id_user = Session::get('userid');
-
+        if($roleJenis==4) {
             $data['prosedur'] = DB::table('prosedur as a')
-                ->leftJoin('view_prosedur as b', function($join) use ($id_user) {
+                ->leftJoin('view_prosedur as b', function($join) use ($userId) {
                     $join->on('a.id', '=', 'b.id_prosedur')
-                        ->where('b.id_user', '=', $id_user);
+                        ->where('b.id_user', '=', $userId);
                 })
                 ->select(
                     'a.kode',
@@ -203,6 +84,71 @@ class DashboardController extends Controller
                 ->where('a.id_perusahaan', $id_perusahaan)
                 ->orderBy('a.id');
         }
+        $doc_kru = DB::table('file_upload as a')
+                    ->select('a.*', 'b.nama as karyawan', 'c.nama as kapal', 'd.nama as filename')
+                    ->leftJoin('karyawan as b', 'a.id_karyawan', '=', 'b.id')
+                    ->leftJoin('kapal as c', 'b.id_kapal', '=', 'c.id')
+                    ->leftJoin('master_file as d', 'a.id_file', '=', 'd.id')
+                    ->where('a.status', 'A')
+                    ->where('b.status', 'A')
+                    ->where('b.resign', 'N')
+                    ->whereDate('a.tgl_expired', '<=', $tanggal)
+                    ->whereNotNull('a.id_karyawan');
+        $query = FileUpload::where('status', 'A')->where('tgl_expired', '<=', $tanggal);
+        $user = DB::table('user')
+                ->leftjoin('karyawan', 'karyawan.id', 'user.id_karyawan');
+        $karyawan = DB::table('karyawan as a');
+        $kapal = Kapal::where('status', 'A');
+        $saldobbm = DB::table('t_bbm_kapal as a')
+                    ->leftjoin('kapal as b', 'a.id_kapal', '=', 'b.id')
+                    ->select('b.nama', 'a.saldo')
+                    ->where('b.status', 'A');
+
+        if(($roleJenis==1) || ($roleJenis==5)) {
+             $data['perusahaan'] = Perusahaan::count();
+             $query->whereNotNull('id_kapal');
+        } else if ((int) $roleJenis === 2) {
+            $doc_kru->where('b.id_perusahaan', Session::get('id_perusahaan'));
+            $query->whereIn('id_kapal', Kapal::where('pemilik', Session::get('id_perusahaan'))->pluck('id'));
+            $user->where('karyawan.id_perusahaan', $id_perusahaan);
+            $karyawan->where('a.id_perusahaan', $id_perusahaan);
+            $kapal->where('pemilik', $id_perusahaan);
+            $saldobbm->where('b.pemilik', Session::get('id_perusahaan'));
+        } else if ((int) $roleJenis === 3) {
+            $doc_kru->where('b.id_kapal', Session::get('id_kapal'));
+            $query->where('id_kapal', Session::get('id_kapal'));
+            $user->where('karyawan.id_kapal', Session::get('id_kapal'));
+            $karyawan->where('a.id_kapal', Session::get('id_kapal'));
+            $kapal->where('id', Session::get('id_kapal'));
+            $saldobbm->where('b.id', Session::get('id_kapal'));
+        } else if ((int) $roleJenis === 6) {
+            $doc_kru->where('c.id_cabang', Session::get('id_cabang'));
+            $query->whereIn('id_kapal', Kapal::where('id_cabang', Session::get('id_cabang'))->pluck('id'));
+            $user->leftJoin('kapal', 'karyawan.id_kapal', '=', 'kapal.id')
+                ->where(function ($q) use ($id_cabang) {
+                        $q->where('karyawan.id_cabang', $id_cabang)->orWhere('kapal.id_cabang', $id_cabang);
+                    });
+            $karyawan->leftJoin('kapal as b', 'a.id_kapal', '=', 'b.id')
+                ->select('a.*')
+                ->where(function ($q) use ($id_cabang) {
+                    $q->where('a.id_cabang', $id_cabang)->orWhere('b.id_cabang', $id_cabang);
+                });
+            $kapal->where('id_cabang', Session::get('id_cabang'));
+            $saldobbm->where('b.id_cabang', Session::get('id_cabang'));
+        }
+
+        $data['doc_kru'] = $doc_kru->orderBy('tgl_expired','ASC')->get();
+        $data['count_dockru'] = count($data['doc_kru']);
+
+        $data['document'] = $query->orderBy('tgl_expired','ASC')->get();
+        $data['count_doc'] = count($data['document']);
+
+        $data['user'] = $user->where('karyawan.status','A')->where('karyawan.resign','N')->count();
+        $data['karyawan'] = $karyawan->where('a.status','A')->where('a.resign','N')->count();
+        $data['daftarkapal'] = $kapal->get();
+        $data['kapal'] = $kapal->count();
+        $data['saldobbm'] = $saldobbm->orderBy('b.nama')->get();
+
         $permintaanQuery = DB::table('t_permintaan_barang as a')
             ->leftJoin('kapal as b', 'b.id', '=', 'a.id_kapal')
             ->leftJoin('user as c', 'c.id', '=', 'a.created_by')
@@ -311,162 +257,17 @@ class DashboardController extends Controller
                 ->orderByDesc('o.created_date')
                 ->limit(5)
                 ->get();
-        }
+        }        
+        $data['tabelGrafik'] = collect();
+        $data['bbm'] = collect();
 
-        $modeGrafik = request('mode', 'bulanan');
+        $data['modeGrafik'] = request('mode', 'bulanan');
+        $data['periodeGrafik'] = request('periode', now()->format('Y-m'));
+        $data['tahunGrafik'] = request('tahun', now()->year);
+        $data['idKapalGrafik'] = request('id_kapal', Session::get('id_kapal'));
 
-        if (!in_array($modeGrafik, ['bulanan', 'kapal'])) {
-            $modeGrafik = 'bulanan';
-        }
-        if ((int) Session::get('previllage') === 3) {
-            $modeGrafik = 'kapal';
-        }
-        $periodeGrafik = request('periode', now()->format('Y-m'));
-        try {
-            $tanggalGrafik = Carbon::createFromFormat('!Y-m', $periodeGrafik);
-        } catch (\Exception $e) {
-            $tanggalGrafik = now()->startOfMonth();
-            $periodeGrafik = now()->format('Y-m');
-        }
-        $tahunGrafik = request('tahun', now()->year);
-        if (!is_numeric($tahunGrafik) || $tahunGrafik < 2000 || $tahunGrafik > 2100) {
-            $tahunGrafik = now()->year;
-        }
-
-        $tahunGrafik = (int) $tahunGrafik;
-        $awalBulan = $tanggalGrafik->copy()->startOfMonth();
-        $akhirBulan = $tanggalGrafik->copy()->endOfMonth();
-
-        // Query daftar kapal berdasarkan role
-        $kapalQuery = DB::table('kapal')->where('status', 'A');
-        if ((int) $roleJenis === 2) {
-            $kapalQuery->where('pemilik', Session::get('id_perusahaan'));
-        } elseif ((int) $roleJenis === 3) {
-            $kapalQuery->where('id', Session::get('id_kapal'));
-        } elseif ((int) $roleJenis === 6) {
-            $kapalQuery->where('id_cabang', Session::get('id_cabang'));
-        }
-        $kapalList = $kapalQuery->select('id', 'nama')->orderBy('nama')->get();
-
-        // MODE BULANAN
-        if ($modeGrafik === 'bulanan') {
-            $bbm = DB::table('kapal as k')
-                ->leftJoin('t_log_bbm as l', function ($join) use ($awalBulan, $akhirBulan) {
-                    $join->on('l.id_kapal', '=', 'k.id')
-                        ->where('l.is_delete', 0)->where('l.id_jenis', 1)
-                        ->whereBetween('l.tanggal', [
-                            $awalBulan->toDateString(),
-                            $akhirBulan->toDateString()
-                        ]);
-                })
-                ->where('k.status', 'A')
-                ->select(
-                    'k.id', 'k.nama',
-                    DB::raw('COALESCE(SUM(l.me), 0) as total_me'),
-                    DB::raw('COALESCE(SUM(l.ae), 0) as total_ae')
-                );
-            if ((int) $roleJenis === 2) {
-                $bbm->where('k.pemilik', Session::get('id_perusahaan'));
-            } elseif ((int) $roleJenis === 3) {
-                $bbm->where('k.id', Session::get('id_kapal'));
-            } elseif ((int) $roleJenis === 6) {
-                $bbm->where('k.id_cabang', Session::get('id_cabang'));
-            }
-            $bbm = $bbm->groupBy('k.id', 'k.nama')->orderBy('k.nama')->get();
-
-            $chartLabels = $bbm->pluck('nama')->toArray();
-            $chartME = $bbm->pluck('total_me')->toArray();
-            $chartAE = $bbm->pluck('total_ae')->toArray();
-            $judulGrafik = $tanggalGrafik->translatedFormat('F Y');
-        }
-        // MODE KAPAL
-        else {
-            $idKapalGrafik = request('id_kapal');
-            // Pastikan kapal yang dipilih termasuk daftar kapal yang boleh diakses
-            if (!$kapalList->contains('id', $idKapalGrafik)) {
-                $idKapalGrafik = $kapalList->first()->id ?? null;
-            }
-            $dataTahunan = collect();
-            if ($idKapalGrafik) {
-                $dataTahunan = DB::table('t_log_bbm')
-                    ->where('id_kapal', $idKapalGrafik)->where('is_delete', 0)->where('id_jenis', 1)
-                    ->whereYear('tanggal', $tahunGrafik)
-                    ->select(
-                        DB::raw('MONTH(tanggal) as bulan'),
-                        DB::raw('COALESCE(SUM(me), 0) as total_me'),
-                        DB::raw('COALESCE(SUM(ae), 0) as total_ae')
-                    )
-                    ->groupBy(DB::raw('MONTH(tanggal)'))
-                    ->orderBy(DB::raw('MONTH(tanggal)'))
-                    ->get()
-                    ->keyBy('bulan');
-            }
-            $chartLabels = [
-                'Januari', 'Februari', 'Maret',
-                'April', 'Mei', 'Juni',
-                'Juli', 'Agustus', 'September',
-                'Oktober', 'November', 'Desember'
-            ];
-            $chartME = [];
-            $chartAE = [];
-            for ($bulan = 1; $bulan <= 12; $bulan++) {
-                $row = $dataTahunan->get($bulan);
-                $chartME[] = $row->total_me ?? 0;
-                $chartAE[] = $row->total_ae ?? 0;
-            }
-            $namaKapalGrafik = $kapalList->firstWhere('id', $idKapalGrafik)->nama ?? '';
-            $judulGrafik = $namaKapalGrafik . ' - Tahun ' . $tahunGrafik;
-        }
-
-        $tabelGrafik = collect();
-        if ($modeGrafik === 'bulanan') {
-            $tabelGrafik = $bbm->map(function ($row) {
-                return [
-                    'nama' => $row->nama,
-                    'me' => (float) $row->total_me,
-                    'ae' => (float) $row->total_ae,
-                    'total' => (float) $row->total_me + (float) $row->total_ae,
-                ];
-            });
-        } else {
-            for ($bulan = 1; $bulan <= 12; $bulan++) {
-                $me = (float) ($chartME[$bulan - 1] ?? 0);
-                $ae = (float) ($chartAE[$bulan - 1] ?? 0);
-                $tabelGrafik->push([
-                    'nama' => $chartLabels[$bulan - 1],
-                    'me' => $me,
-                    'ae' => $ae,
-                    'total' => $me + $ae,
-                ]);
-            }
-        }
-        
-        $data['tabelGrafik'] = $tabelGrafik;
-        $data['bbm'] = $bbm ?? collect();
-        $data['modeGrafik'] = $modeGrafik;
-        $data['periodeGrafik'] = $periodeGrafik;
-        $data['tahunGrafik'] = $tahunGrafik;
-        $data['idKapalGrafik'] = $idKapalGrafik ?? null;
-        $data['kapalList'] = $kapalList;
-        $data['chartLabels'] = $chartLabels;
-        $data['chartME'] = $chartME;
-        $data['chartAE'] = $chartAE;
-        $data['judulGrafik'] = $judulGrafik;
-
-        $saldobbm = DB::table('t_bbm_kapal as a')
-                    ->leftjoin('kapal as b', 'a.id_kapal', '=', 'b.id')
-                    ->select('b.nama', 'a.saldo')
-                    ->where('b.status', 'A');
-        if ((int) $roleJenis === 2) {
-            $saldobbm->where('b.pemilik', Session::get('id_perusahaan'));
-        } else if ((int) $roleJenis === 3) {
-            $saldobbm->where('b.id', Session::get('id_kapal'));
-        } else if ((int) $roleJenis === 6) {
-            $saldobbm->where('b.id_cabang', Session::get('id_cabang'));
-        }
-        $data['saldobbm'] = $saldobbm->orderBy('b.nama')->get();
-
-
+        // Gunakan daftar kapal yang sudah difilter sesuai role
+        $data['kapalList'] = $data['daftarkapal'];
         return view('dashboard.show', $data);
     }
 
@@ -623,6 +424,160 @@ class DashboardController extends Controller
             'labels' => ['Permintaan dibuat', 'PO', 'Purchasing', 'Workshop', 'Selesai'],
             'data' => $hasilGrafik->values(),
             'total' => $totalPermintaan
+        ]);
+    }
+
+    public function grafikBBMKapal(Request $request)
+    {
+        $roleJenis = Session::get('previllage');
+        $modeGrafik = request('mode', 'bulanan');
+
+        if (!in_array($modeGrafik, ['bulanan', 'kapal'])) {
+            $modeGrafik = 'bulanan';
+        }
+        if ((int) Session::get('previllage') === 3) {
+            $modeGrafik = 'kapal';
+        }
+        $periodeGrafik = request('periode', now()->format('Y-m'));
+        try {
+            $tanggalGrafik = Carbon::createFromFormat('!Y-m', $periodeGrafik);
+        } catch (\Exception $e) {
+            $tanggalGrafik = now()->startOfMonth();
+            $periodeGrafik = now()->format('Y-m');
+        }
+        $tahunGrafik = request('tahun', now()->year);
+        if (!is_numeric($tahunGrafik) || $tahunGrafik < 2000 || $tahunGrafik > 2100) {
+            $tahunGrafik = now()->year;
+        }
+
+        $tahunGrafik = (int) $tahunGrafik;
+        $awalBulan = $tanggalGrafik->copy()->startOfMonth();
+        $akhirBulan = $tanggalGrafik->copy()->endOfMonth();
+
+        // Query daftar kapal berdasarkan role
+        $kapalQuery = DB::table('kapal')->where('status', 'A');
+        if ((int) $roleJenis === 2) {
+            $kapalQuery->where('pemilik', Session::get('id_perusahaan'));
+        } elseif ((int) $roleJenis === 3) {
+            $kapalQuery->where('id', Session::get('id_kapal'));
+        } elseif ((int) $roleJenis === 6) {
+            $kapalQuery->where('id_cabang', Session::get('id_cabang'));
+        }
+        $kapalList = $kapalQuery->select('id', 'nama')->orderBy('nama')->get();
+
+        // MODE BULANAN
+        if ($modeGrafik === 'bulanan') {
+            $bbm = DB::table('kapal as k')
+                ->leftJoin('t_log_bbm as l', function ($join) use ($awalBulan, $akhirBulan) {
+                    $join->on('l.id_kapal', '=', 'k.id')
+                        ->where('l.is_delete', 0)->where('l.id_jenis', 1)
+                        ->whereBetween('l.tanggal', [
+                            $awalBulan->toDateString(),
+                            $akhirBulan->toDateString()
+                        ]);
+                })
+                ->where('k.status', 'A')
+                ->select(
+                    'k.id', 'k.nama',
+                    DB::raw('COALESCE(SUM(l.me), 0) as total_me'),
+                    DB::raw('COALESCE(SUM(l.ae), 0) as total_ae')
+                );
+            if ((int) $roleJenis === 2) {
+                $bbm->where('k.pemilik', Session::get('id_perusahaan'));
+            } elseif ((int) $roleJenis === 3) {
+                $bbm->where('k.id', Session::get('id_kapal'));
+            } elseif ((int) $roleJenis === 6) {
+                $bbm->where('k.id_cabang', Session::get('id_cabang'));
+            }
+            $bbm = $bbm->groupBy('k.id', 'k.nama')->orderBy('k.nama')->get();
+
+            $chartLabels = $bbm->pluck('nama')->toArray();
+            $chartME = $bbm->pluck('total_me')->toArray();
+            $chartAE = $bbm->pluck('total_ae')->toArray();
+            $judulGrafik = $tanggalGrafik->translatedFormat('F Y');
+        }
+        // MODE KAPAL
+        else {
+            $idKapalGrafik = request('id_kapal');
+            // Pastikan kapal yang dipilih termasuk daftar kapal yang boleh diakses
+            if (!$kapalList->contains('id', $idKapalGrafik)) {
+                $idKapalGrafik = $kapalList->first()->id ?? null;
+            }
+            $dataTahunan = collect();
+            if ($idKapalGrafik) {
+                $dataTahunan = DB::table('t_log_bbm')
+                    ->where('id_kapal', $idKapalGrafik)->where('is_delete', 0)->where('id_jenis', 1)
+                    ->whereYear('tanggal', $tahunGrafik)
+                    ->select(
+                        DB::raw('MONTH(tanggal) as bulan'),
+                        DB::raw('COALESCE(SUM(me), 0) as total_me'),
+                        DB::raw('COALESCE(SUM(ae), 0) as total_ae')
+                    )
+                    ->groupBy(DB::raw('MONTH(tanggal)'))
+                    ->orderBy(DB::raw('MONTH(tanggal)'))
+                    ->get()
+                    ->keyBy('bulan');
+            }
+            $chartLabels = [
+                'Januari', 'Februari', 'Maret',
+                'April', 'Mei', 'Juni',
+                'Juli', 'Agustus', 'September',
+                'Oktober', 'November', 'Desember'
+            ];
+            $chartME = [];
+            $chartAE = [];
+            for ($bulan = 1; $bulan <= 12; $bulan++) {
+                $row = $dataTahunan->get($bulan);
+                $chartME[] = $row->total_me ?? 0;
+                $chartAE[] = $row->total_ae ?? 0;
+            }
+            $namaKapalGrafik = $kapalList->firstWhere('id', $idKapalGrafik)->nama ?? '';
+            $judulGrafik = $namaKapalGrafik . ' - Tahun ' . $tahunGrafik;
+        }
+
+        $tabelGrafik = collect();
+        if ($modeGrafik === 'bulanan') {
+            $tabelGrafik = $bbm->map(function ($row) {
+                return [
+                    'nama' => $row->nama,
+                    'me' => (float) $row->total_me,
+                    'ae' => (float) $row->total_ae,
+                    'total' => (float) $row->total_me + (float) $row->total_ae,
+                ];
+            });
+        } else {
+            for ($bulan = 1; $bulan <= 12; $bulan++) {
+                $me = (float) ($chartME[$bulan - 1] ?? 0);
+                $ae = (float) ($chartAE[$bulan - 1] ?? 0);
+                $tabelGrafik->push([
+                    'nama' => $chartLabels[$bulan - 1],
+                    'me' => $me,
+                    'ae' => $ae,
+                    'total' => $me + $ae,
+                ]);
+            }
+        }
+       $tabelGrafik = collect($chartLabels)->map(function ($nama, $i) use ($chartME, $chartAE) {
+            $me = (float) ($chartME[$i] ?? 0);
+            $ae = (float) ($chartAE[$i] ?? 0);
+
+            return [
+                'nama'  => $nama,
+                'me'    => $me,
+                'ae'    => $ae,
+                'total' => $me + $ae,
+            ];
+        });
+
+        return response()->json([
+            'labels'  => $chartLabels,
+            'me'      => $chartME,
+            'ae'      => $chartAE,
+            'judul'   => $judulGrafik,
+            'tabel'   => $tabelGrafik,
+            'totalMe' => $tabelGrafik->sum('me'),
+            'totalAe' => $tabelGrafik->sum('ae'),
+            'total'   => $tabelGrafik->sum('total'),
         ]);
     }
 }

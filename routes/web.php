@@ -111,6 +111,8 @@ Route::middleware(['auth', 'active.role'])->group(function () {
     Route::post('notifications/test', [NotificationController::class, 'test'])->name('notifications.test');
     Route::get('form_ism', [KodeFormController::class, 'form']);
     Route::post('upload-image', [UploadController::class, 'upload'])->name('upload.image');
+    Route::get('dashboard/detail-permintaan', [DashboardController::class, 'detailPermintaan'])->name('dashboard.detailPermintaan');
+    Route::get('/grafik-bbm-kapal', [DashboardController::class, 'grafikBBMKapal'])->name('dashboard.grafikBBMKapal');
 
     Route::prefix('perusahaan')->group(function () {
         Route::get('/', [PerusahaanController::class, 'show'])->name('perusahaan');
@@ -153,6 +155,7 @@ Route::middleware(['auth', 'active.role'])->group(function () {
         Route::get('edit/{id}', [JabatanController::class, 'edit']);
         Route::post('update/{id}', [JabatanController::class, 'update']);
         Route::post('delete/{id}', [JabatanController::class, 'delete']);
+        Route::post('getkelompok', [JabatanController::class, 'getkelompok']);
     });
 
     Route::prefix('karyawan')->group(function () {
@@ -606,7 +609,7 @@ Route::middleware(['auth', 'active.role'])->group(function () {
     });
 
     Route::prefix('laporan')->group(function () {
-        Route::get('permintaan', [LapPermintaanController::class, 'laporan']);
+        Route::get('permintaan', [LapPermintaanController::class, 'laporan'])->name('lappermintaan');
         Route::post('permintaan/data', [LapPermintaanController::class, 'datalaporan'])->name('lappermintaan.data');
         Route::post('permintaan', [LapPermintaanController::class, 'store'])->name('lappermintaan.store');
         Route::get('permintaan/getlog/{id}', [PermintaanController::class, 'getlog'])->name('lappermintaan.getlog');

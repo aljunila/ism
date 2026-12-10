@@ -69,4 +69,14 @@ class JabatanController extends Controller
        $post = Jabatan::where('id',$id)->update(['status' => 'D']);
         return response()->json(['success' => true]);
     }
+
+    function getkelompok(Request $request) {
+        if($request->input('id_kapal')==0) {
+            $kel = 2;
+        } else {
+            $kel = 1;
+        }
+        $get = Jabatan::where('status', 'A')->where('kel', $kel)->get();
+        return response()->json($get);
+    }
 }

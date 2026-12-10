@@ -56,7 +56,7 @@
             <table class="table-bordered" width="100%">
             <tr>
                 <td width="25%" style="text-align: center;" rowspan="3"><img src="{{ public_path('img/'.$perusahaan->logo) }}" alt="" width="50%"></td>
-                <td style="text-transform: uppercase;" width="50%" rowspan="3"><h3>{{$form->nama}}</h3></td>
+                <td style="text-transform: uppercase;" width="50%" rowspan="3"><h3>{{$form->nama}}</h3><br> Nomor : {{$show->nomor}}</td>
                 <td width="25%" style="text-align: center;" colspan="3"><b>{{$form->judul}}</b></td>
             </tr>
             <tr>

@@ -328,7 +328,45 @@
             } else {
                 $('#cabang').hide();
             }
+            loadJabatan();
         });
+
+        $('#ke_perusahaan').on('click', function () {
+            var perusahaanID = $(this).val();
+            if (perusahaanID) {
+                $.ajax({
+                    url: '/get-kapal/' + perusahaanID,
+                    type: "GET",
+                    dataType: "json",
+                    success: function(data) {
+                        $('#ke_kapal').empty().append('<option value="0">Office</option>');           
+                        $.each(data, function(key, value) {
+                            $('#ke_kapal').append('<option value="'+ value.id +'">'+ value.nama +'</option>');
+                        });
+                    }
+                });
+            } else {
+                $('#ke_kapal').empty().append('<option value="">Tidak ada data</option>');
+            }
+        });
+
+         function loadJabatan() {
+            var id_kapal = $('#ke_kapal').val();
+                $.ajax({
+                    url: '/jabatan/getkelompok',
+                    type: "POST",
+                    dataType: "json",
+                    data: {
+                        id_kapal: id_kapal
+                    },
+                    success: function(data) {
+                        $('#ke_jabatan').empty().append('<option value="">Semua</option>');           
+                        $.each(data, function(key, value) {
+                            $('#ke_jabatan').append('<option value="'+ value.id +'">'+ value.nama +'</option>');
+                        });
+                    }
+                });
+        };
     </script>
 @endsection
 @section('content')
@@ -611,6 +649,7 @@
                                         <tr align="center">
                                             <th rowspan="2">No</th>
                                             <th rowspan="2">Tgl Mutasi</th>
+                                            <th rowspan="2">Jenis</th>
                                             <th colspan="2">Mutasi</th>
                                             <th rowspan="2">Aksi</th>
                                         </tr>
@@ -624,12 +663,15 @@
                                         <tr>
                                             <td>{{$loop->iteration}}</td>
                                             <td>{{ \Carbon\Carbon::parse($m->tgl_naik)->format('d-m-Y') }}</td>
+                                            <td>{!! ($m->jenis=='D') ? 'Demosi' : 'Promosi' !!}</td>
                                             <td>{{ $m->get_dari_perusahaan()->nama }} <br>
-                                                {!! ($m->dari_kapal) ? $m->get_dari_kapal()->nama : '' !!}
-                                                {!! ($m->cabang) ? $m->get_cabang()->cabang : '' !!}</td>
+                                                {!! ($m->dari_kapal) ? '<br>' .$m->get_dari_kapal()->nama : '' !!}
+                                                {!! ($m->dari_cabang) ?'<br>' . $m->get_dari_cabang()->cabang : '' !!}
+                                                {!! ($m->id_jabatan) ?'<br>' . $m->get_jabatan()->nama : '' !!}</td>
                                             <td>{{ $m->get_ke_perusahaan()->nama }} <br>
-                                                {!! ($m->ke_kapal) ? $m->get_ke_kapal()->nama : '' !!}
-                                                {!! ($m->ke_cabang) ? $m->get_ke_cabang()->cabang : '' !!}</td>
+                                                {!! ($m->ke_kapal) ? '<br>' .$m->get_ke_kapal()->nama : '' !!}
+                                                {!! ($m->ke_cabang) ? '<br>' .$m->get_ke_cabang()->cabang : '' !!}
+                                                {!! ($m->ke_jabatan) ?'<br>' . $m->get_ke_jabatan()->nama : '' !!}</td>
                                             <td> <button type="button" class="btn btn-icon rounded-circle btn-xs btn-flat-danger delmutasi-btn" 
                                                 title="Hapus Mutasi" data-id="{{$m->id}}">
                                                 <i data-feather='trash'></i>
@@ -821,6 +863,17 @@
                     <div class="modal-body">
                         <div class="mb-1 row">
                             <div class="col-sm-3">
+                                <label class="col-form-label" for="first-name">Jenis</label>
+                            </div>
+                            <div class="col-sm-9">
+                                    <select name="jenis" id="jenis"  class="form-control">
+                                        <option value="P">Promosi</option>
+                                        <option value="D">Demosi</option>
+                                    </select>
+                            </div>
+                        </div>
+                        <div class="mb-1 row">
+                            <div class="col-sm-3">
                                 <label class="col-form-label" for="first-name">Perusahaan</label>
                             </div>
                             <div class="col-sm-9">
@@ -835,7 +888,7 @@
                                         @endforeach
                                     </select>
                                 @else
-                                    <input type="hidden" name="ke_perusahaan" id="ke_perusahaan" value="{{$show->id_perusahaan}}">
+                                    <input type="hidden" name="ke_perusahaan" value="{{$show->id_perusahaan}}">
                                     {{$show->perusahaan}}
                                 @endif
                             </div>
@@ -862,10 +915,23 @@
                                 <label class="col-form-label" for="first-name">Cabang</label>
                             </div>
                             <div class="col-sm-9">
-                                <select name="id_cabang" id="id_cabang" class="form-control">
+                                <select name="ke_cabang" id="ke_cabang" class="form-control">
                                     <option value="">Pilih</option>
                                     @foreach($cabang as $c)
                                         <option value="{{$c->id}}">{{$c->cabang}}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-1 row">
+                            <div class="col-sm-3">
+                                <label class="col-form-label" for="first-name">Jabatan</label>
+                            </div>
+                            <div class="col-sm-9">
+                                <select name="ke_jabatan" id="ke_jabatan" class="form-control">
+                                    <option value="">Pilih</option>
+                                    @foreach($jabatan as $j)
+                                        <option value="{{$j->id}}">{{$j->nama}}</option>
                                     @endforeach
                                 </select>
                             </div>

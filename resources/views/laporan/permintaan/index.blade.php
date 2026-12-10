@@ -188,19 +188,22 @@
         <div class="col-sm-2">
             <select name="id_kapal" id="id_kapal" class="form-control">
                 <option value="">Pilih Kapal</option>
-            @foreach($kapal as $kp)
-                <option value="{{$kp->id}}" @selected (isset($trip) && $kp->id==$trip->id_kapal)>{{$kp->nama}}</option>
-            @endforeach
+                @foreach($kapal as $row)
+                    <option value="{{ $row->id }}"
+                        {{ $id_kapal_filter == $row->id ? 'selected' : '' }}>
+                        {{ $row->nama }}
+                    </option>
+                @endforeach
             </select>
         </div>  
         <div class="col-sm-2">
             <select name="flow_stage" id="flow_stage" class="form-control">
                 <option value="">Pilih Status</option>
-                <option value="logistik">Permintaan dibuat</option>
-                <option value="purchasing">Purchasing</option>
-                <option value="po">PO</option>
-                <option value="workshop">Workshop</option>
-                <option value="selesai">Selesai</option>
+                <option value="logistik" {{ $flow_stage_filter == 'Permintaan dibuat' ? 'selected' : '' }}>Permintaan dibuat</option>
+                <option value="purchasing" {{ $flow_stage_filter == 'Purchasing' ? 'selected' : '' }}>Purchasing</option>
+                <option value="po" {{ $flow_stage_filter == 'PO' ? 'selected' : '' }}>PO</option>
+                <option value="workshop" {{ $flow_stage_filter == 'Workshop' ? 'selected' : '' }}>Workshop</option>
+                <option value="selesai" {{ $flow_stage_filter == 'Selesai' ? 'selected' : '' }}>Selesai</option>
             </select>
         </div>  
         <div class="col-sm-2">

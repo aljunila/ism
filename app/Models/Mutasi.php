@@ -9,7 +9,7 @@ class Mutasi extends Model
 {
     public $timestamps = false;
     protected $table = 't_mutasi';
-    protected $fillable = ['id', 'uid', 'kode', 'dari_perusahaan', 'dari_kapal', 'dari_cabang', 'id_karyawan', 'id_jabatan', 'tgl_naik', 'tgl_turun', 'ke_perusahaan', 'ke_kapal', 'ke_cabang', 'ket', 'status', 'created_by', 'created_date', 'changed_by', 'changed_date'];
+    protected $fillable = ['id', 'uid', 'kode', 'jenis', 'dari_perusahaan', 'dari_kapal', 'dari_cabang', 'id_karyawan', 'id_jabatan', 'tgl_naik', 'tgl_turun', 'ke_perusahaan', 'ke_kapal', 'ke_cabang', 'ke_jabatan', 'ket', 'status', 'created_by', 'created_date', 'changed_by', 'changed_date'];
 
     public function get_karyawan()
     {
@@ -49,5 +49,10 @@ class Mutasi extends Model
     public function get_ke_cabang()
     {
         return  $this->hasOne(Cabang::class, 'id', 'ke_cabang')->first();
+    }
+
+     public function get_ke_jabatan()
+    {
+        return  $this->hasOne(Jabatan::class, 'id', 'ke_jabatan')->first();
     }
 }

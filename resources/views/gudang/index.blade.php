@@ -15,7 +15,7 @@
     <div class="card-body">
         <div class="card-header border-bottom">
             @if(Session::get('previllage')!=3)
-            <div class="col-sm-3">
+            <div class="col-sm-2">
                 <select name="jenis" id="jenis" class="form-control">
                     <option value="0">Pilih</option>
                     <option value="1">Gudang Kapal</option>
@@ -23,7 +23,16 @@
                 </select>
             </div>
             @endif
-            <div class="col-sm-4">
+            <div class="col-sm-2">
+                <select name="bagian" id="bagian" class="form-control kapal">
+                    <option value="">Pilih</option>
+                    <option value="1">DECK</option>
+                    <option value="2">MESIN</option>
+                    <option value="3">KELISTRIKAN</option>
+                    <option value="4">ALAT KEBERSIHAN</option>
+                </select>
+            </div>
+            <div class="col-sm-3">
                 <select name="kel" id="kel" class="form-control kapal">
                     <option value="">Pilih Kelompok Barang</option>
                     @foreach($kelompok as $kel)
@@ -262,6 +271,11 @@
          table.ajax.reload();
         });
 
+        $('#bagian').on('change', function () {
+         table.ajax.reload();
+         loadKelBarang()
+        });
+
         const table = $('#table-gudang').DataTable({
             processing: true,
             serverSide: true,
@@ -272,6 +286,7 @@
                     d.id_kapal= $('#id_kapal').val(),
                     d.id_cabang= $('#id_cabang').val(),
                     d.kel= $('#kel').val(),
+                    d.bagian= $('#bagian').val(),
                     d._token= "{{ csrf_token() }}"
                 },
             },
@@ -490,5 +505,25 @@
                 $('#riwayat-pemakaian-body').html('<tr><td colspan="5" class="text-center text-danger py-2">Gagal memuat riwayat.</td></tr>');
             });
     }
+
+    function loadKelBarang() {
+        var idbagian = $('#bagian').val();
+        var id_kapal = $('#id_kapal').val();
+            $.ajax({
+                url: '/data_master/kelbarang/get',
+                type: "POST",
+                dataType: "json",
+                data: {
+                    idbagian: idbagian,
+                    id_kapal: id_kapal
+                },
+                success: function(data) {
+                    $('#kel').empty().append('<option value="">Semua</option>');           
+                    $.each(data, function(key, value) {
+                        $('#kel').append('<option value="'+ value.id +'">'+ value.nama +'('+ value.kode +')</option>');
+                    });
+                }
+            });
+    };
 </script>
 @endsection

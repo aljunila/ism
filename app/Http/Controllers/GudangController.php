@@ -39,6 +39,7 @@ class GudangController extends Controller
         $kapal = ($roleJenis == 3) ? Session::get('id_kapal') : $request->input('id_kapal');
         $cabang = $request->input('id_cabang');
         $kel = $request->input('kel');
+        $bagian = $request->input('bagian');
 
         $data = DB::table('t_gudang as a')
                 ->leftJoin('m_barang as b', 'a.id_barang', '=', 'b.id')
@@ -47,6 +48,9 @@ class GudangController extends Controller
                 ->where('a.is_delete',0)
                 ->when($kel, function($query, $kel) {
                     return $query->where('b.id_kel_barang', $kel);
+                })
+                ->when($bagian, function($query, $bagian) {
+                    return $query->where('c.kategori', $bagian);
                 })
                 ->when($kapal, function($query, $kapal) {
                     return $query->where('id_kapal', $kapal);

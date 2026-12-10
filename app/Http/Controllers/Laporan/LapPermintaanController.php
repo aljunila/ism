@@ -28,6 +28,9 @@ class LapPermintaanController extends Controller
     {
         $data['active'] = "lappermintaan";
         $data['kapal'] = Kapal::where('status', 'A')->get();
+
+        $data['id_kapal_filter'] = request('id_kapal');
+        $data['flow_stage_filter'] = request('flow_stage');
         return view('laporan.permintaan.index', $data);
     }
 

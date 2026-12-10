@@ -19,11 +19,11 @@
             <thead>
                 <tr>
                     <th width="5%" rowspan="2">No.</th>
-                    <th width="25%" rowspan="2">Nama</th>
-                    <th width="10%" rowspan="2">Jabatan</th>
-                    <th width="20%" colspan="2">Mutasi</th>
-                    <th width="10%" rowspan="2">Tgl Naik</th>
-                    <th width="10%" rowspan="2">Tgl Turun</th>
+                    <th width="20%" rowspan="2">Nama</th>
+                    <th width="10%" rowspan="2">Jenis</th>
+                    <th width="35%" colspan="2">Mutasi</th>
+                    <th width="10%" rowspan="2">Tgl Mutasi</th>
+                    <!-- <th width="10%" rowspan="2">Tgl Turun</th> -->
                     <th width="15%" rowspan="2">Keterangan</th>
                     <th width="5%" rowspan="2">Aksi</th>
                 </tr>
@@ -55,6 +55,14 @@
                     </select>
                 </div>
                 <div class="mb-1">
+                    <label class="form-label">Jenis</label>
+                    <select id="mutasi-jenis" class="form-control">
+                        <option value="">-Pilih-</option>
+                        <option value="P">Promosi</option>
+                        <option value="D">Demosi</option>
+                    </select>
+                </div>
+                <div class="mb-1">
                     <label class="form-label">Mutasi ke</label>
                     <select id="mutasi-ke_perusahaan" class="form-control">
                         <option value="">-Pilih-</option>
@@ -66,20 +74,38 @@
                 <div class="mb-1">
                     <label class="form-label">Ditempatkan di</label>
                     <select id="mutasi-ke_kapal" class="form-control">
-                        <option value="">-Pilih-</option>
+                        <option value="0">Office</option>
                          @foreach($kapal as $kp)
                             <option value="{{$kp->id}}">{{$kp->nama}}</option>
                         @endforeach
                     </select>
                 </div>
+                <div class="mb-1" id="cabang">
+                    <label class="form-label">Cabang</label>
+                    <select id="mutasi-ke_cabang" class="form-control">
+                        <option value="">-Pilih-</option>
+                         @foreach($cabang as $cb)
+                            <option value="{{$cb->id}}">{{$cb->cabang}}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="mb-1">
-                    <label class="form-label">Tanggal Naik</label>
+                    <label class="form-label">Jabatan</label>
+                    <select id="mutasi-ke_jabatan" class="form-control">
+                        <option value="">-Pilih-</option>
+                         @foreach($jabatan as $j)
+                            <option value="{{$j->id}}">{{$j->nama}}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="mb-1">
+                    <label class="form-label">Tanggal Mutasi</label>
                     <input type="date" id="mutasi-tgl_naik" class="form-control">
                 </div>
-                <div class="mb-1">
+                <!-- <div class="mb-1">
                     <label class="form-label">Tanggal Turun</label>
                     <input type="date" id="mutasi-tgl_turun" class="form-control">
-                </div>
+                </div> -->
                  <div class="mb-1">
                     <label class="form-label">Keterangan</label>
                     <textarea id="mutasi-keterangan" class="form-control"></textarea>
@@ -118,21 +144,27 @@
             columns: [
                 { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
                 { data: 'nama', name: 'nama' },
-                { data: 'jabatan', name: 'jabatan' },
-                {
-                    data: null,
-                    render: function(data, type, row) {
-                        return `${row.dari_perusahaan} <br> ${row.d_kapal}`;
+                { data: 'jenis', 
+                    name : 'jenis',
+                    render: function (data, type, row) {
+                        if (data == 'P') return '<a class="badge badge-light-success">Promosi</a>';
+                        if (data == 'D') return '<a class="badge badge-light-danger">Demosi</a>';
+                        return '-';
                     }
                 },
                 {
                     data: null,
                     render: function(data, type, row) {
-                        return `${row.ke_perusahaan} <br> ${row.k_kapal}`;
+                        return `${row.dari_perusahaan ?? ''} ${row.d_kapal ? '<br>' + row.d_kapal : ''} ${row.dari_cabang ? '<br>' + row.dari_cabang : ''} ${row.jabatan ? '<br>' + row.jabatan : ''}`;
+                    }
+                },
+                {
+                    data: null,
+                    render: function(data, type, row) {
+                        return `${row.ke_perusahaan ?? ''} ${row.ke_kapal ? '<br>' + row.k_kapal : ''} ${row.ke_cabang ? '<br>' + row.ke_cabang : ''} ${row.ke_jabatan ? '<br>' + row.ke_jabatan : ''}`;
                     }
                 },
                 { data: 'tgl_naik', name: 'tgl_naik' },
-                { data: 'tgl_turun', name: 'tgl_turun' },
                 { data: 'ket', name: 'ket' },
                 { data: 'aksi', name: 'aksi', orderable: false, searchable: false }
             ],
@@ -147,7 +179,7 @@
             create: false            // tidak boleh input baru
         });
 
-        $('#mutasi-ke_perusahaan').on('click', function () {
+    $('#mutasi-ke_perusahaan').on('click', function () {
         var perusahaanID = $(this).val();
         if (perusahaanID) {
             $.ajax({
@@ -155,7 +187,7 @@
                 type: "GET",
                 dataType: "json",
                 success: function(data) {
-                    $('#mutasi-ke_kapal').empty().append('<option value="">Semua</option>');           
+                    $('#mutasi-ke_kapal').empty().append('<option value="0">Office</option>');           
                     $.each(data, function(key, value) {
                         $('#mutasi-ke_kapal').append('<option value="'+ value.id +'">'+ value.nama +'</option>');
                     });
@@ -171,11 +203,14 @@
         const resetForm = () => {
             $('#modal-mutasi-label').text('Tambah Data');
             $('#mutasi-id_karyawan').val('');
+            $('#mutasi-jenis').val('');
             $('#mutasi-ke_perusahaan').val('');
             $('#mutasi-ke_kapal').val('');
             $('#mutasi-tgl_naik').val('');
             $('#mutasi-tgl_turun').val('');
             $('#mutasi-keterangan').val('');
+            $('#mutasi-ke_jabatan').val('');
+            $('#mutasi-ke_cabang').val('');
             $('#btn-save-mutasi').data('mode', 'create').data('id', '');
         };
 
@@ -190,8 +225,11 @@
             const id = $(this).data('id');
             const payload = {
                 id_karyawan: $('#mutasi-id_karyawan').val(),
+                jenis: $('#mutasi-jenis').val(),
                 ke_perusahaan: $('#mutasi-ke_perusahaan').val(),
                 ke_kapal: $('#mutasi-ke_kapal').val(),
+                ke_cabang: $('#mutasi-ke_cabang').val(),
+                ke_jabatan: $('#mutasi-ke_jabatan').val(),
                 tgl_naik: $('#mutasi-tgl_naik').val(),
                 tgl_turun: $('#mutasi-tgl_turun').val(),
                 keterangan: $('#mutasi-keterangan').val(),
@@ -214,8 +252,11 @@
             const btn = $(this);
             $('#modal-mutasi-label').text('Edit Data');
             $('#mutasi-id_karyawan').val(btn.data('id_karyawan'));
+            $('#mutasi-jenis').val(btn.data('jenis'));
             $('#mutasi-ke_perusahaan').val(btn.data('ke_perusahaan'));
             $('#mutasi-ke_kapal').val(btn.data('ke_kapal'));
+            $('#mutasi-ke_cabang').val(btn.data('ke_cabang'));
+            $('#mutasi-ke_jabatan').val(btn.data('ke_jabatan'));
             $('#mutasi-tgl_naik').val(btn.data('tgl_naik'));
             $('#mutasi-tgl_turun').val(btn.data('tgl_turun'));
             $('#mutasi-keterangan').val(btn.data('keterangan'));
@@ -249,5 +290,33 @@
         });
 
     });
+
+    $(document).on('change', '#mutasi-ke_kapal', function() {
+            let id_kapal = $(this).val();
+            if(id_kapal==0){
+                $('#cabang').show();
+            } else {
+                $('#cabang').hide();
+            }
+            loadJabatan();
+        });
+
+    function loadJabatan() {
+        var id_kapal = $('#mutasi-ke_kapal').val();
+            $.ajax({
+                url: '/jabatan/getkelompok',
+                type: "POST",
+                dataType: "json",
+                data: {
+                    id_kapal: id_kapal
+                },
+                success: function(data) {
+                    $('#mutasi-ke_jabatan').empty().append('<option value="">Semua</option>');           
+                    $.each(data, function(key, value) {
+                        $('#mutasi-ke_jabatan').append('<option value="'+ value.id +'">'+ value.nama +'</option>');
+                    });
+                }
+            });
+    };
 </script>
 @endsection

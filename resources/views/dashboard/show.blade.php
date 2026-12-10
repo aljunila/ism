@@ -319,79 +319,187 @@
         filterTable('search-doc-kru', 'table-doc-kru', 'no-result-kru');
     });
 
-    const namaKapal = @json($chartLabels);
-    const dataME = @json($chartME);
-    const dataAE = @json($chartAE);
 
-    const ctx = document
-        .getElementById('grafikBBMKapal')
-        .getContext('2d');
-
-    new Chart(ctx, {
-        type: 'bar',
-        data: {
-            labels: namaKapal,
-            datasets: [
-                {
-                    label: 'Pemakaian ME',
-                    data: dataME,
-                    backgroundColor: '#3498db',
-                    borderColor: '#2980b9',
-                    borderWidth: 1,
-                    borderRadius: 4
-                },
-                {
-                    label: 'Pemakaian AE',
-                    data: dataAE,
-                    backgroundColor: '#f39c12',
-                    borderColor: '#e67e22',
-                    borderWidth: 1,
-                    borderRadius: 4
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: {
-                mode: 'index',
-                intersect: false
-            },
-            plugins: {
-                legend: {
-                    position: 'top'
-                },
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            return context.dataset.label + ': ' +
-                                Number(context.raw).toLocaleString('id-ID');
-                        }
-                    }
-                }
-            },
-            scales: {
-                x: {
-                    title: {
-                        display: true,
-                        text: '{{ $modeGrafik == "bulanan" ? "Nama Kapal" : "Bulan" }}'
-                    }
-                },
-                y: {
-                    beginAtZero: true,
-                    title: {
-                        display: true,
-                        text: 'Pemakaian BBM'
-                    },
-                    ticks: {
-                        callback: function(value) {
-                            return Number(value).toLocaleString('id-ID');
-                        }
-                    }
-                }
-            }
-        }
+    $(document).ready(function() {
+        loadGrafikBBM();
+        loadGrafikPermintaan();
     });
+
+    $('#month').on('change', function() {
+        loadGrafikBBM();
+    });
+
+    $('#kapalbbm').on('change', function() {
+        loadGrafikBBM();
+    });
+
+    $('#tahunbbm').on('change', function() {
+        loadGrafikBBM();
+    });
+
+    $('#kapalbbm').hide();
+    $('#tahunbbm').hide();
+    $('#month').show();
+
+    $(document).on('change', '#modeGrafik', function() {
+        let mode = $(this).val();
+        if(mode=='bulanan'){
+            $('#kapalbbm').hide();
+            $('#tahunbbm').hide();
+            $('#month').show();
+        } else {
+            $('#kapalbbm').show();
+            $('#tahunbbm').show();
+            $('#month').hide();
+        }
+        loadGrafikBBM();
+    })
+
+    let chartBBM = null;
+
+    function loadGrafikBBM() {
+        $.ajax({
+            url: "{{ route('dashboard.grafikBBMKapal') }}",
+            type: "GET",
+            data: {
+                mode: $('#modeGrafik').val(),
+                periode: $('#month').val(),
+                tahun: $('#tahunbbm').val(),
+                id_kapal: $('#kapalbbm').val()
+            },
+            success: function(response) {
+                const ctx = document
+                    .getElementById('grafikBBMKapal')
+                    .getContext('2d');
+
+                if (chartBBM) {
+                    chartBBM.data.labels = response.labels;
+                    chartBBM.data.datasets[0].data = response.me;
+                    chartBBM.data.datasets[1].data = response.ae;
+                    chartBBM.options.scales.x.title.text = response.judul;
+                    chartBBM.update();
+                } else {
+                    chartBBM = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: response.labels,
+                            datasets: [
+                                {
+                                    label: 'Pemakaian ME',
+                                    data: response.me,
+                                    backgroundColor: '#3498db',
+                                    borderColor: '#2980b9',
+                                    borderWidth: 1,
+                                    borderRadius: 4
+                                },
+                                {
+                                    label: 'Pemakaian AE',
+                                    data: response.ae,
+                                    backgroundColor: '#f39c12',
+                                    borderColor: '#e67e22',
+                                    borderWidth: 1,
+                                    borderRadius: 4
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            interaction: {
+                                mode: 'index',
+                                intersect: false
+                            },
+                            plugins: {
+                                legend: {
+                                    position: 'top'
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            return context.dataset.label + ': ' +
+                                                Number(context.raw).toLocaleString('id-ID');
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    title: {
+                                        display: true,
+                                        text: response.judul
+                                    }
+                                },
+                                y: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: 'Pemakaian BBM'
+                                    },
+                                    ticks: {
+                                        callback: function(value) {
+                                            return Number(value).toLocaleString('id-ID');
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                let head = `
+                    <tr>
+                        <th>Pemakaian</th>
+                `;
+
+                response.tabel.forEach(function(row) {
+                    head += `<th class="text-end">${row.nama}</th>`;
+                });
+
+                head += `<th class="text-end">Total</th></tr>`;
+
+                $('#headTabelGrafikBBM').html(head);
+
+                let body = `
+                    <tr>
+                        <th>ME (Liter)</th>
+                `;
+
+                response.tabel.forEach(function(row) {
+                    body += `<td class="text-end">${Number(row.me).toLocaleString('id-ID')}</td>`;
+                });
+
+                body += `<td class="text-end fw-bold">${Number(response.totalMe).toLocaleString('id-ID')}</td></tr>`;
+
+                body += `
+                    <tr>
+                        <th>AE (Liter)</th>
+                `;
+
+                response.tabel.forEach(function(row) {
+                    body += `<td class="text-end">${Number(row.ae).toLocaleString('id-ID')}</td>`;
+                });
+
+                body += `<td class="text-end fw-bold">${Number(response.totalAe).toLocaleString('id-ID')}</td></tr>`;
+
+                body += `
+                    <tr class="table-light fw-bold">
+                        <th>Total (Liter)</th>
+                `;
+
+                response.tabel.forEach(function(row) {
+                    body += `<td class="text-end">${Number(row.total).toLocaleString('id-ID')}</td>`;
+                });
+
+                body += `<td class="text-end">${Number(response.total).toLocaleString('id-ID')}</td></tr>`;
+
+                $('#bodyTabelGrafikBBM').html(body);
+            },
+            error: function(xhr) {
+                console.log(xhr.responseText);
+                alert('Gagal memuat grafik BBM');
+            }
+        });
+    }
 
     let chartPermintaan;
 
@@ -439,6 +547,20 @@
                                     precision: 0
                                 }
                             }
+                        },
+                        onClick: function(event, elements, chart) {
+                            if (elements.length > 0) {
+                                const index = elements[0].index;
+
+                                const flow_stage = chart.data.labels[index];
+                                const idKapal = $('#id_kapal').val();
+
+                                const url = "/laporan/permintaan" +
+                                    "?id_kapal=" + encodeURIComponent(idKapal) +
+                                    "&flow_stage=" + encodeURIComponent(flow_stage);
+
+                                window.location.href = url;
+                            }
                         }
                     }
                 });
@@ -447,10 +569,6 @@
     }
 
     $('#id_kapal, #periode').on('change', function() {
-        loadGrafikPermintaan();
-    });
-
-    $(document).ready(function() {
         loadGrafikPermintaan();
     });
 </script>
@@ -1223,29 +1341,21 @@
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <div>
-                        <h5 class="mb-0">Grafik Pemakaian BBM</h5>
-                        <small class="text-muted">
-                            {{ $judulGrafik }}
-                        </small>
+                        <h5 class="mb-0">Grafik Pemakaian BBM {{ $modeGrafik  }}</h5>
                     </div>
-                    <form method="GET" action="{{ url()->current() }}" class="d-flex align-items-center gap-2 flex-wrap">
-                        <select name="mode" class="form-select" onchange="this.form.submit()">
-                            @if(Session::get('previllage') != 3)
+                        <select name="mode" class="form-select" id="modeGrafik">
+                             @if(Session::get('previllage') != 3)
                             <option value="bulanan" {{ $modeGrafik == 'bulanan' ? 'selected' : '' }}>Per Bulan</option>
                             @endif
                             <option value="kapal" {{ $modeGrafik == 'kapal' ? 'selected' : '' }}>Per Kapal</option>
                         </select>
-                        @if($modeGrafik == 'bulanan')
-                            <input type="month" name="periode" class="form-control" value="{{ $periodeGrafik }}" onchange="this.form.submit()">
-                        @else
-                            <select name="id_kapal" class="form-select" onchange="this.form.submit()">
-                                @foreach($kapalList as $kapal)
-                                    <option value="{{ $kapal->id }}" {{ $idKapalGrafik == $kapal->id ? 'selected' : '' }}>{{ $kapal->nama }}</option>
-                                @endforeach
-                            </select>
-                            <input type="number" name="tahun" class="form-control" style="width: 110px;" min="2000" max="2100" value="{{ $tahunGrafik }}" onchange="this.form.submit()">
-                        @endif
-                    </form>
+                        <input type="month" name="month" class="form-control" value="{{ $periodeGrafik }}" id="month">
+                        <select name="kapal" class="form-select" id="kapalbbm">
+                            @foreach($kapalList as $kapal)
+                                <option value="{{ $kapal->id }}" {{ $idKapalGrafik == $kapal->id ? 'selected' : '' }}>{{ $kapal->nama }}</option>
+                            @endforeach
+                        </select>
+                        <input type="number" name="tahun" class="form-control" style="width: 110px;" min="2000" max="2100" value="{{ $tahunGrafik }}" id="tahunbbm">
                 </div>
         
                 <div class="card-body">
@@ -1255,51 +1365,9 @@
                 </div>
                 <div class="card-body pt-0">
                     <div class="table-responsive">
-                        <table class="table table-bordered table-striped text-nowrap">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Pemakaian</th>
-                                    @foreach($tabelGrafik as $row)
-                                        <th class="text-end">{{ $row['nama'] }}</th>
-                                    @endforeach
-                                    <th class="text-end">Total</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <th>ME (Liter)</th>
-                                    @foreach($tabelGrafik as $row)
-                                        <td class="text-end">
-                                            {{ number_format($row['me'], 0, ',', '.') }}
-                                        </td>
-                                    @endforeach
-                                    <td class="text-end fw-bold">
-                                        {{ number_format($tabelGrafik->sum('me'), 0, ',', '.') }}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th>AE (Liter)</th>
-                                    @foreach($tabelGrafik as $row)
-                                        <td class="text-end">
-                                            {{ number_format($row['ae'], 0, ',', '.') }}
-                                        </td>
-                                    @endforeach
-                                    <td class="text-end fw-bold">
-                                        {{ number_format($tabelGrafik->sum('ae'), 0, ',', '.') }}
-                                    </td>
-                                </tr>
-                                <tr class="table-light fw-bold">
-                                    <th>Total (Liter)</th>
-                                    @foreach($tabelGrafik as $row)
-                                        <td class="text-end">
-                                            {{ number_format($row['total'], 0, ',', '.') }}
-                                        </td>
-                                    @endforeach
-                                    <td class="text-end">
-                                        {{ number_format($tabelGrafik->sum('total'), 0, ',', '.') }}
-                                    </td>
-                                </tr>
-                            </tbody>
+                        <table class="table table-bordered table-striped text-nowrap" id="tabelGrafikBBM">
+                            <thead class="table-light" id="headTabelGrafikBBM"></thead>
+                            <tbody id="bodyTabelGrafikBBM"></tbody>
                         </table>
                     </div>
                 </div>

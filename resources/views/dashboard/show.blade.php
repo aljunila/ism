@@ -1170,9 +1170,7 @@
     </div>
     @endif
 
-    @if(Session::get('previllage') != 4)
-
-        {{-- ── Expiry alerts ── --}}
+    @if(($menu->contains('kode', 'karyawan')) or ($pre==1))
         @if($count_doc || $count_dockru)
         <div class="row g-2">
             @if($count_doc)
@@ -1265,76 +1263,74 @@
             </div>
             @endif
         </div>
-
-    @else
-
-        {{-- ── Prosedur table (privilege 4) ── --}}
-        @if(Session::get('id_kapal') != 0)
-        <div class="dash-card">
-            <div class="dash-card-header">
-                <span class="dash-section-title">
-                    <span class="dash-title-bar"></span>
-                    <i data-feather="book-open" style="width:14px;height:14px;"></i>
-                    Frekuensi Akses Prosedur
-                </span>
-                <span class="badge rounded-pill"
-                      style="background:#e7f9ef;color:#1a7a48;font-size:.7rem;font-weight:600;">
-                    <span class="live-dot"></span>Live
-                </span>
-            </div>
-            <div class="dash-card-body p-0">
-                <div class="table-responsive">
-                    <table id="tabledetail" class="table table-minimal mb-0">
-                        <thead>
-                        <tr>
-                            <th style="padding-left:1.35rem;">Prosedur</th>
-                            <th>Lihat</th>
-                            <th>Terakhir Lihat</th>
-                            <th>Download</th>
-                            <th>Terakhir Download</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        @foreach($prosedur as $show)
-                        <tr>
-                            <td style="padding-left:1.35rem;">{{ $show->kode }}</td>
-                            <td>
-                                <span class="badge rounded-pill"
-                                      style="background:#eef2ff;color:#3d5a99;font-weight:700;">
-                                    {{ $show->jml_lihat }}×
-                                </span>
-                            </td>
-                            <td>
-                                @if($show->update_lihat)
-                                    {{ \Carbon\Carbon::parse($show->update_lihat)->addHours(7)->format('d-m-Y H:i') }}
-                                @else
-                                    <span class="text-muted">—</span>
-                                @endif
-                            </td>
-                            <td>
-                                <span class="badge rounded-pill"
-                                      style="background:#eef2ff;color:#3d5a99;font-weight:700;">
-                                    {{ $show->jml_download }}×
-                                </span>
-                            </td>
-                            <td>
-                                @if($show->update_download)
-                                    {{ \Carbon\Carbon::parse($show->update_download)->addHours(7)->format('d-m-Y H:i') }}
-                                @else
-                                    <span class="text-muted">—</span>
-                                @endif
-                            </td>
-                        </tr>
-                        @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-        @endif
-
     @endif
 
+    {{-- ── Prosedur table (privilege 4) ── --}}
+    @if((Session::get('id_kapal')) && ($pre==4))
+    <div class="dash-card">
+        <div class="dash-card-header">
+            <span class="dash-section-title">
+                <span class="dash-title-bar"></span>
+                <i data-feather="book-open" style="width:14px;height:14px;"></i>
+                Frekuensi Akses Prosedur
+            </span>
+            <span class="badge rounded-pill"
+                    style="background:#e7f9ef;color:#1a7a48;font-size:.7rem;font-weight:600;">
+                <span class="live-dot"></span>Live
+            </span>
+        </div>
+        <div class="dash-card-body p-0">
+            <div class="table-responsive">
+                <table id="tabledetail" class="table table-minimal mb-0">
+                    <thead>
+                    <tr>
+                        <th style="padding-left:1.35rem;">Prosedur</th>
+                        <th>Lihat</th>
+                        <th>Terakhir Lihat</th>
+                        <th>Download</th>
+                        <th>Terakhir Download</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach($prosedur as $show)
+                    <tr>
+                        <td style="padding-left:1.35rem;">{{ $show->kode }}</td>
+                        <td>
+                            <span class="badge rounded-pill"
+                                    style="background:#eef2ff;color:#3d5a99;font-weight:700;">
+                                {{ $show->jml_lihat }}×
+                            </span>
+                        </td>
+                        <td>
+                            @if($show->update_lihat)
+                                {{ \Carbon\Carbon::parse($show->update_lihat)->addHours(7)->format('d-m-Y H:i') }}
+                            @else
+                                <span class="text-muted">—</span>
+                            @endif
+                        </td>
+                        <td>
+                            <span class="badge rounded-pill"
+                                    style="background:#eef2ff;color:#3d5a99;font-weight:700;">
+                                {{ $show->jml_download }}×
+                            </span>
+                        </td>
+                        <td>
+                            @if($show->update_download)
+                                {{ \Carbon\Carbon::parse($show->update_download)->addHours(7)->format('d-m-Y H:i') }}
+                            @else
+                                <span class="text-muted">—</span>
+                            @endif
+                        </td>
+                    </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    @if(($menu->contains('kode', 'bbm')) or ($pre==1))
     <div class="row" style="display: flex; flex-wrap: wrap; align-items: stretch;">
         {{-- Grafik BBM --}}
         <div style="width: 75%; padding: 0 12px;">
@@ -1404,9 +1400,11 @@
             </div>
         </div>
     </div>
+    @endif
 
+    @if(($menu->contains('kode', 'permintaan')) or ($pre==1))
     <div class="row" style="display: flex; flex-wrap: wrap; align-items: stretch;">
-        <div style="width: 75%; padding: 0 12px;">
+        <div style="width: 100%; padding: 0 12px;">
             <div class="card h-100">
                 <div class="card-header">
                     <div class="card mb-4">
@@ -1442,6 +1440,7 @@
             </div>
         </div>
     </div>
+    @endif
 
     {{-- ── Permintaan Barang ── --}}
     @if(!empty($permintaan_dashboard) && count($permintaan_dashboard) && Session::get('previllage') == 3)

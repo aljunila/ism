@@ -8,6 +8,7 @@ use App\Models\Karyawan;
 use App\Models\User;
 use App\Models\Role;
 use App\Models\Kapal;
+use App\Models\RoleMenu;
 use App\Models\FileUpload;
 use Illuminate\Support\Facades\Schema;
 use Alert;
@@ -44,7 +45,7 @@ class DashboardController extends Controller
     public function show()
     {
         $data['active'] = "dashboard";
-
+        $roleId = Session::get('role_id');
         $roleJenis = Session::get('previllage');
         $userId = Session::get('userid');
         $id_cabang = Session::get('id_cabang');
@@ -67,7 +68,7 @@ class DashboardController extends Controller
         $data['pending_kirim_otps'] = collect();
         $data['pending_turun_otps'] = collect();
         $tanggal = Carbon::today()->addDays(45)->format('Y-m-d');
-        if($roleJenis==4) {
+        if((Session::get('id_kapal')) && ($roleJenis==4)) {
             $data['prosedur'] = DB::table('prosedur as a')
                 ->leftJoin('view_prosedur as b', function($join) use ($userId) {
                     $join->on('a.id', '=', 'b.id_prosedur')
@@ -82,7 +83,7 @@ class DashboardController extends Controller
                 )
                 ->where('a.status', 'A')
                 ->where('a.id_perusahaan', $id_perusahaan)
-                ->orderBy('a.id');
+                ->orderBy('a.id', 'DESC')->get();
         }
         $doc_kru = DB::table('file_upload as a')
                     ->select('a.*', 'b.nama as karyawan', 'c.nama as kapal', 'd.nama as filename')
@@ -265,9 +266,10 @@ class DashboardController extends Controller
         $data['periodeGrafik'] = request('periode', now()->format('Y-m'));
         $data['tahunGrafik'] = request('tahun', now()->year);
         $data['idKapalGrafik'] = request('id_kapal', Session::get('id_kapal'));
-
-        // Gunakan daftar kapal yang sudah difilter sesuai role
         $data['kapalList'] = $data['daftarkapal'];
+        $data['menu'] = DB::table('role_menu as a')
+                            ->join('menu as b', 'a.menu_id', '=', 'b.id')
+                            ->where('b.status', 'A')->where('a.role_id', $roleId)->get();
         return view('dashboard.show', $data);
     }
 
@@ -402,6 +404,7 @@ class DashboardController extends Controller
 
         $dataGrafik = DB::table('t_detail_permintaan as a')
             ->join('t_permintaan_barang as b', 'a.id_permintaan', '=', 'b.id')
+            ->where('a.is_delete', 0)->where('b.is_delete', 0)
             ->when($id_kapal, function($query, $id_kapal) {
                     return $query->where('b.id_kapal', $id_kapal);
                 })

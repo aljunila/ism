@@ -636,10 +636,6 @@
         this.value = maskRupiah(this.value);
     });
 
-    $(document).on('input', '#price', function () {
-        this.value = maskRupiah(this.value);
-    });
-
     $(function () {
         $.ajaxSetup({
             headers: {
@@ -1509,9 +1505,14 @@
         if ($('#amount').length) {
             $('#amount').val(($('#amount').val() || '').replace(/\./g, ''));
         }
+        // if ($('#price').length) {
+        //     $('#price').val(($('#price').val() || '').replace(/\./g, ''));
+        // }
+
         if ($('#price').length) {
             $('#price').val(($('#price').val() || '').replace(/\./g, ''));
         }
+
         let formData = new FormData(this);
         $.ajax({
             url: "/permintaan/proses",

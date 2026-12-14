@@ -1257,6 +1257,8 @@ class PermintaanController extends Controller
             $flowStage = 'po';
             $procurementChannel = 'po';
             if ((string) $target === '4') {
+                $dk = Kapal::findorFail($id_kapal);
+                $id_cabang = $dk->id_cabang;
                 $flowStage = 'workshop';
                 $keterangan = 'PO sudah selesai, barang akan masuk ke workshop';
                 $this->createGudang($id_cabang, $id_barang, $jumlah);

@@ -37,12 +37,19 @@ class DockingController extends Controller
     public function data(Request $request)
     {
         $id_kapal = $request->input('id_kapal');
+        $roleJenis = Session::get('previllage');
         $query = Docking::where('is_delete', 0)
                 ->when($id_kapal, function($query, $id_kapal) {
                     return $query->where('id_kapal', $id_kapal);
                 })
                 ->orderBy('tgl_mulai', 'DESC');
-
+                if ((int) $roleJenis === 2) {
+                    $query->whereIn('id_kapal', Kapal::where('pemilik', Session::get('id_perusahaan'))->pluck('id'));
+                } else if ((int) $roleJenis === 3) {
+                    $query->whereIn('id_kapal', Kapal::where('id', Session::get('id_kapal'))->pluck('id'));
+                } else if ((int) $roleJenis === 6) {
+                    $query->whereIn('id_kapal', Kapal::where('id_cabang', Session::get('id_cabang'))->pluck('id'));
+                };
         return DataTables::of($query)
             ->addIndexColumn()
             ->addColumn('kapal', function ($row) {

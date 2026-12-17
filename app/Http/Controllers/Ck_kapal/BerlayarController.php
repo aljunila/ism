@@ -56,6 +56,9 @@ class BerlayarController extends Controller
                 ->when($roleJenis == 2 && $id_perusahaan, function ($q) use ($id_perusahaan) {
                     return $q->where('a.id_perusahaan', $id_perusahaan);
                 })
+                ->when($roleJenis == 6 && $id_cabang, function ($q) use ($id_cabang) {
+                    return $q->where('c.id_cabang', $id_cabang);
+                })
                 ->when($id_kapal, function ($q) use ($id_kapal) {
                     return $q->where('a.id_kapal', $id_kapal);
                 })
@@ -247,6 +250,21 @@ class BerlayarController extends Controller
                 return $kode ? $kode->nama : '-';
             })
             ->make(true);
+    }
+
+    public function form(Request $request, $uid = null) 
+    {
+        $data['active'] = "/ck_kapal/berlayar";
+        $show = ChecklistData::where('uid', $uid)->first();
+        $form = KodeForm::find($show->id_form);
+        $data['show'] = $show;
+        $data['form'] = $form;
+        $ket = $show->keterangan;
+        $data['plb_asal'] = $ket['plb_asal'];
+        $data['plb_tujuan'] = $ket['plb_tujuan'];
+        $data['item'] = ChecklistItem::where('kode', $form->kode)->where('status', 'A')->where('parent_id',0)->get();
+        $data['dataItem'] = $show->data;
+        return view('ck_kapal.berlayar.form', $data);
     }
 
 }

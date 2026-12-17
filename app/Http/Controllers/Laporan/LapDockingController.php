@@ -27,7 +27,15 @@ class LapDockingController extends Controller
     public function laporan()
     {
         $data['active'] = "lapdocking";
-        $data['kapal'] = Kapal::where('status', 'A')->get();
+        if(Session::get('previllage')==2) {
+            $data['kapal'] = Kapal::where('status', 'A')->where('pemilik', Session::get('id_perusahaan'))->get(); 
+        } else if(Session::get('previllage')==3) {
+          $data['kapal'] = Kapal::where('status', 'A')->where('id', Session::get('id_kapal'))->get(); 
+        } else if(Session::get('previllage')==6) {
+            $data['kapal'] = Kapal::where('status', 'A')->where('id_cabang', Session::get('id_cabang'))->get(); 
+        } else {
+            $data['kapal'] = Kapal::where('status', 'A')->get();  
+        }
         $data['galangan'] = Galangan::where('is_delete', 0)->get();
         return view('laporan.docking.index', $data);
     }
@@ -79,11 +87,11 @@ class LapDockingController extends Controller
             ->orderBy('a.id', 'ASC');
 
          if ((int) $roleJenis === 2) {
-            $query->whereIn('b.id_kapal', Kapal::where('pemilik', Session::get('id_perusahaan'))->pluck('id'));
+            $query->where('e.id_perusahaan', Session::get('id_perusahaan'));
         } else if ((int) $roleJenis === 3) {
-            $query->whereIn('b.id_kapal', Kapal::where('id', Session::get('id_kapal'))->pluck('id'));
+            $query->where('e.id_kapal', Session::get('id_kapal'));
         } else if ((int) $roleJenis === 6) {
-            $query->whereIn('b.id_kapal', Kapal::where('id_cabang', Session::get('id_cabang'))->pluck('id'));
+            $query->where('e.id_cabang', Session::get('id_cabang'));
         };
 
         return DataTables::of($query)

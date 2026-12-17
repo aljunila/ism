@@ -1752,6 +1752,10 @@ class PermintaanController extends Controller
 
         if ((int) $roleJenis === 2) {
             $query->whereIn('id_kapal', Kapal::where('pemilik', Session::get('id_perusahaan'))->pluck('id'));
+        } else if ((int) $roleJenis === 3) {
+            $query->whereIn('id_kapal', Kapal::where('id', Session::get('id_kapal'))->pluck('id'));
+        } else if ((int) $roleJenis === 6) {
+            $query->whereIn('id_kapal', Kapal::where('id_cabang', Session::get('id_cabang'))->pluck('id'));
         }
 
         $query->orderByDesc('tanggal')->orderByDesc('id');

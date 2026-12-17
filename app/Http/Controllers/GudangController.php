@@ -26,8 +26,28 @@ class GudangController extends Controller
     public function show()
     {
         $data['active'] = "gudang";
-        $data['kapal'] = Kapal::where('status', 'A')->get();
-        $data['cabang'] = Cabang::where('is_delete', 0)->get();
+        $roleJenis = Session::get('previllage');
+        $id_perusahaan = Session::get('id_perusahaan');
+        $id_cabang = Session::get('id_cabang');
+        $id_kapal = Session::get('id_kapal');
+        $data['kapal'] = Kapal::where('status', 'A')
+                        ->when((($roleJenis == 1) or ($roleJenis == 5)), function ($q) { return $q; })
+                        ->when($roleJenis == 2, function ($q) use ($id_perusahaan) {
+                            return $q->where('pemilik', $id_perusahaan);
+                        })
+                        ->when($roleJenis == 3, function ($q) use ($id_kapal) {
+                            return $q->where('id', $id_kapal);
+                        })
+                        ->when($roleJenis == 6, function ($q) use ($id_cabang) {
+                            return $q->where('id_cabang', $id_cabang);
+                        })
+                        ->get();
+        $data['cabang'] = Cabang::where('is_delete', 0)
+                        ->when((($roleJenis == 1) or ($roleJenis == 5)), function ($q) { return $q; })
+                        ->when((($roleJenis == 2) or ($roleJenis == 6)), function ($q) use ($id_cabang) {
+                            return $q->where('id', $id_cabang);
+                        })
+                        ->get();
         $data['kelompok'] = KelBarang::where('is_delete', 0)->get();
         $data['barang'] = Barang::where('is_delete', 0)->get();
         return view('gudang.index', $data);
@@ -37,7 +57,8 @@ class GudangController extends Controller
     {
         $roleJenis = Session::get('previllage');
         $kapal = ($roleJenis == 3) ? Session::get('id_kapal') : $request->input('id_kapal');
-        $cabang = $request->input('id_cabang');
+        $perusahaan = ($roleJenis == 2) ? Session::get('id_perusahaan') : null ;
+        $cabang = ($roleJenis == 6) ? Session::get('id_cabang') : $request->input('id_cabang');
         $kel = $request->input('kel');
         $bagian = $request->input('bagian');
 

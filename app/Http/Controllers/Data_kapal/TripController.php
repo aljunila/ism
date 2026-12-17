@@ -24,6 +24,7 @@ class TripController extends Controller
         $id_perusahaan = Session::get('id_perusahaan');
         $id_kapal = Session::get('id_kapal');
         $roleJenis = Session::get('previllage');
+        $id_cabang = Session::get('id_cabang');
         $data['kapal'] = Kapal::where('status','A')
             ->when((($roleJenis == 1) or ($roleJenis == 5)), function ($q) { return $q; })
             ->when($roleJenis == 2 && $id_perusahaan, function ($q) use ($id_perusahaan) {
@@ -31,6 +32,9 @@ class TripController extends Controller
             })
             ->when($roleJenis == 3 && $id_kapal, function ($q) use ($id_kapal) {
                 return $q->where('id', $id_kapal);
+            })
+            ->when($roleJenis == 6, function ($q) use ($id_cabang) {
+                return $q->where('id_cabang', $id_cabang);
             })
             ->get();
         return view('data_kapal.trip.index', $data);
@@ -56,6 +60,7 @@ class TripController extends Controller
                 ->when($tanggal, function($query, $tanggal) {
                     return $query->where('a.tanggal', $tanggal);
                 })
+                ->when($roleJenis == 6, fn($query) => $query->where('b.id_cabang', Session::get('id_cabang')))
                 ->orderBy('a.tanggal', 'DESC');
 
         return DataTables::of($query)

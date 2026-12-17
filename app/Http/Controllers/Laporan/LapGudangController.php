@@ -43,6 +43,9 @@ class LapGudangController extends Controller
             ->when($roleJenis == 3 && $activeShip, function ($q) use ($activeShip) {
                 return $q->where('id', $activeShip);
             })
+            ->when($roleJenis == 6, function ($q) use ($activeShip) {
+                return $q->where('id_cabang', Session::get('id_cabang'));
+            })
             ->when($id_perusahaan, function ($q) use ($id_perusahaan) {
                 return $q->where('pemilik', $id_perusahaan);
             });

@@ -60,12 +60,9 @@ class KaryawanController extends Controller
         $roleJenis = Session::get('previllage');
         $perusahaan = ($roleJenis == 2) ? Session::get('id_perusahaan') : $request->input('id_perusahaan');
         $kapal = ($roleJenis == 3) ? Session::get('id_kapal') : $request->input('id_kapal');
-        $cabang = $request->input('id_cabang');
+        $cabang = ($roleJenis == 6) ? Session::get('id_cabang') : $request->input('id_cabang');
         $kel = $request->input('kel');
-        if(($kel==2) && ($roleJenis==6)) {
-            $cabang = Session::get('id_cabang');
-        } 
-
+        
         $karyawan = DB::table('karyawan')
                 ->leftJoin('jabatan', 'karyawan.id_jabatan', '=', 'jabatan.id')
                 ->leftJoin('perusahaan', 'perusahaan.id', '=', 'karyawan.id_perusahaan')
@@ -91,11 +88,17 @@ class KaryawanController extends Controller
                 })
                 ->when($kapal, function($query, $kapal) {
                     return $query->where('karyawan.id_kapal', $kapal);
-                })
-                ->when($cabang, function($query, $cabang) {
-                    return $query->where('karyawan.id_cabang', $cabang);
                 });
-        // print_r($kapal);die();
+        if ((int) $roleJenis === 6) {
+            $karyawan->where(function ($q) use ($cabang) {
+                $q->where('karyawan.id_cabang', $cabang)
+                ->orWhere('kapal.id_cabang', $cabang);
+            });
+        } else {
+           $karyawan->when($cabang, function ($q) use ($cabang) {
+                $q->where('karyawan.id_cabang', $cabang);
+            });
+        }
         return DataTables::of($karyawan)
         ->filterColumn('kapal', function($query, $keyword) {
             $query->where('kapal.nama', 'like', "%{$keyword}%");

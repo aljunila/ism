@@ -10,7 +10,7 @@
     <div class="col-12">
         <div class="card">
             <div class="card-header border-bottom">
-                <div class="col-sm-12"><h4 class="card-title">Laporan Oemakaian Oli</h4></div>
+                <div class="col-sm-12"><h4 class="card-title">Laporan Pemakaian Oli</h4></div>
                 <div class="col-sm-2 mb-1">
                     <select name="id_kapal" id="id_kapal" class="form-control">
                         <option value="">Pilih Kapal</option>

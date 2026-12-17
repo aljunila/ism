@@ -24,7 +24,15 @@ class LapOliController extends Controller
     public function laporan()
     {
         $data['active'] = "lapoli";
-        $data['kapal'] = Kapal::where('status', 'A')->get();
+        if(Session::get('previllage')==2) {
+            $data['kapal'] = Kapal::where('status', 'A')->where('pemilik', Session::get('id_perusahaan'))->get(); 
+        } else if(Session::get('previllage')==3) {
+          $data['kapal'] = Kapal::where('status', 'A')->where('id', Session::get('id_kapal'))->get(); 
+        } else if(Session::get('previllage')==6) {
+            $data['kapal'] = Kapal::where('status', 'A')->where('id_cabang', Session::get('id_cabang'))->get(); 
+        } else {
+            $data['kapal'] = Kapal::where('status', 'A')->get();  
+        }
         return view('laporan.oli.index', $data);
     }
 

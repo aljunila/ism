@@ -195,9 +195,11 @@
         if(kel==1){
             $('#id_kapal').show();
             $('#id_cabang').hide();
+            $("#id_cabang").val("");
             table.ajax.reload();
         } else {
             $('#id_kapal').hide();
+            $("#id_kapal").val("");
             $('#id_cabang').show();
             table.ajax.reload();
         }
